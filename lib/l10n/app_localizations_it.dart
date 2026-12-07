@@ -1,0 +1,587 @@
+// ignore_for_file: deprecated_member_use
+
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Italian (`it`).
+class AppLocalizationsIt extends AppLocalizations {
+  AppLocalizationsIt([String locale = 'it']) : super(locale);
+
+  @override
+  String get back => 'Indietro';
+
+  @override
+  String get cancel => 'Annulla';
+
+  @override
+  String get confirm => 'Conferma';
+
+  @override
+  String get continueButton => 'Continua';
+
+  @override
+  String get pinsDoNotMatch => 'I PIN non coincidono.';
+
+  @override
+  String get wrongPin => 'PIN errato. Riprova.';
+
+  @override
+  String get enterYourPin => 'Inserisci il PIN';
+
+  @override
+  String get chooseNewPin => 'Scegli un nuovo PIN';
+
+  @override
+  String get confirmNewPin => 'Conferma il nuovo PIN';
+
+  @override
+  String get pinMinimum => 'Almeno 6 cifre.';
+
+  @override
+  String get errorGeneric => 'Qualcosa è andato storto. Riprova.';
+
+  @override
+  String get errorDeviceSecretMissing =>
+      'Questo telefono ha perso la sua chiave. Usa la frase di recupero.';
+
+  @override
+  String get phraseWrongWordCount => 'La frase deve avere 24 parole.';
+
+  @override
+  String phraseUnknownWord(String word) {
+    return '\'$word\' non è una parola valida per la frase di recupero.';
+  }
+
+  @override
+  String get phraseBadChecksum =>
+      'Alcune parole sono sbagliate o nell\'ordine sbagliato.';
+
+  @override
+  String get phraseWrongDiary =>
+      'Questa frase non corrisponde a questo diario.';
+
+  @override
+  String get phraseUnusable => 'Questa frase non si può usare.';
+
+  @override
+  String get backupErrorAuth => 'Nome utente o password errati.';
+
+  @override
+  String get backupErrorNetwork => 'Impossibile raggiungere il server.';
+
+  @override
+  String get backupErrorHostKey => 'L\'identità del server è cambiata.';
+
+  @override
+  String get backupErrorNotFoundRestoring =>
+      'In questa cartella non ci sono backup del diario.';
+
+  @override
+  String get backupErrorNotFoundWriting =>
+      'Impossibile creare o scrivere la cartella di backup.';
+
+  @override
+  String get backupErrorForeign =>
+      'Questa cartella contiene già il backup di un altro diario.';
+
+  @override
+  String get welcomeTagline =>
+      'Un diario privato. Tutto ciò che scrivi viene cifrato su questo telefono prima di essere salvato o incluso nel backup.';
+
+  @override
+  String get createNewDiary => 'Crea un nuovo diario';
+
+  @override
+  String get restoreFromBackup => 'Ripristina da backup';
+
+  @override
+  String get lockOpenFailed =>
+      'Impossibile aprire il diario. Se continua a succedere, tocca \"PIN dimenticato?\".';
+
+  @override
+  String get useRecoveryPhrase => 'Usa la frase di recupero';
+
+  @override
+  String get forgotPinQuestion => 'PIN dimenticato?';
+
+  @override
+  String get forgotPinTitle => 'PIN dimenticato';
+
+  @override
+  String get recoverFailed => 'Impossibile recuperare il diario. Riprova.';
+
+  @override
+  String get openingDiary => 'Apertura del diario...';
+
+  @override
+  String get newDiaryTitle => 'Nuovo diario';
+
+  @override
+  String get choosePin => 'Scegli un PIN';
+
+  @override
+  String get confirmPin => 'Conferma il PIN';
+
+  @override
+  String get setupPinSubtitle =>
+      'Almeno 6 cifre. Ti servirà per aprire il diario.';
+
+  @override
+  String get creatingDiary => 'Creazione del diario...';
+
+  @override
+  String get createFailed => 'Impossibile creare il diario. Riprova.';
+
+  @override
+  String get wordsDoNotMatch =>
+      'Queste parole non corrispondono alla frase di recupero. Controlla la lista e riprova.';
+
+  @override
+  String get writeDownPhraseFirst => 'Prima scrivi la frase di recupero.';
+
+  @override
+  String get yourRecoveryPhrase => 'La tua frase di recupero';
+
+  @override
+  String get recoveryPhraseWarning =>
+      'Scrivi queste 24 parole su carta e conservale in un posto sicuro. Sono l\'unico modo per recuperare il diario se dimentichi il PIN o perdi questo telefono. Non condividerle mai.';
+
+  @override
+  String get wroteThemDown => 'Le ho scritte';
+
+  @override
+  String get checkYourPhrase => 'Controlla la frase';
+
+  @override
+  String get typeTheseWords =>
+      'Scrivi queste parole prendendole dalla tua lista.';
+
+  @override
+  String wordNumber(int number) {
+    return 'Parola n. $number';
+  }
+
+  @override
+  String pinTryAgainIn(String time) {
+    return 'Riprova tra $time';
+  }
+
+  @override
+  String pinDigitsEntered(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cifre inserite',
+      one: '1 cifra inserita',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pinBackspace => 'Cancella';
+
+  @override
+  String get pinSubmit => 'OK';
+
+  @override
+  String get enterRecoveryPhrase => 'Inserisci la frase di recupero';
+
+  @override
+  String get phraseEntryHelp =>
+      'Scrivi le 24 parole in ordine, separate da spazi o a capo.';
+
+  @override
+  String get phraseEntryHint => 'parola1 parola2 parola3 ...';
+
+  @override
+  String get timelineEmpty =>
+      'Il diario è vuoto. Tocca + per scrivere la tua prima nota.';
+
+  @override
+  String get closeSearch => 'Chiudi ricerca';
+
+  @override
+  String get searchNotesHint => 'Cerca nelle note';
+
+  @override
+  String get clearSearch => 'Cancella';
+
+  @override
+  String get search => 'Cerca';
+
+  @override
+  String get calendar => 'Calendario';
+
+  @override
+  String get readingView => 'Modalità lettura';
+
+  @override
+  String get dayView => 'Vista per giorni';
+
+  @override
+  String get newestFirst => 'Prima le più recenti';
+
+  @override
+  String get oldestFirst => 'Prima le più vecchie';
+
+  @override
+  String get settings => 'Impostazioni';
+
+  @override
+  String get noNotesMatch => 'Nessuna nota trovata.';
+
+  @override
+  String get newNote => 'Nuova nota';
+
+  @override
+  String get emptyNote => 'Nota vuota';
+
+  @override
+  String get previousMonth => 'Mese precedente';
+
+  @override
+  String get nextMonth => 'Mese successivo';
+
+  @override
+  String get delete => 'Elimina';
+
+  @override
+  String get saveFailed =>
+      'Salvataggio non riuscito. Il testo non è andato perso.';
+
+  @override
+  String get deleteNoteTitle => 'Eliminare questa nota?';
+
+  @override
+  String get deleteNoteBody => 'Verrà eliminata anche dal backup.';
+
+  @override
+  String get deleteFailed => 'Impossibile eliminare la nota.';
+
+  @override
+  String get noteMissing => 'Questa nota non esiste più.';
+
+  @override
+  String get moreOptions => 'Altre opzioni';
+
+  @override
+  String get noteTitle => 'Titolo';
+
+  @override
+  String get changeDate => 'Cambia data';
+
+  @override
+  String noteCreatedEdited(String created, String edited) {
+    return 'Creata il $created · Modificata il $edited';
+  }
+
+  @override
+  String get noteBody => 'Nota';
+
+  @override
+  String get noteBodyHint => 'Scrivi qualcosa…';
+
+  @override
+  String get formatHeading1 => 'Titolo 1';
+
+  @override
+  String get formatHeading2 => 'Titolo 2';
+
+  @override
+  String get formatBold => 'Grassetto';
+
+  @override
+  String get formatItalic => 'Corsivo';
+
+  @override
+  String get formatStrikethrough => 'Barrato';
+
+  @override
+  String get formatBulletedList => 'Elenco puntato';
+
+  @override
+  String get formatNumberedList => 'Elenco numerato';
+
+  @override
+  String get formatCheckbox => 'Casella di spunta';
+
+  @override
+  String get save => 'Salva';
+
+  @override
+  String get done => 'Fatto';
+
+  @override
+  String get tryAgain => 'Riprova';
+
+  @override
+  String get sftpRequired => 'Obbligatorio';
+
+  @override
+  String get sftpInvalidPort => 'Inserisci un numero di porta';
+
+  @override
+  String get sftpServer => 'Server';
+
+  @override
+  String get sftpPort => 'Porta';
+
+  @override
+  String get sftpUsername => 'Nome utente';
+
+  @override
+  String get sftpPassword => 'Password';
+
+  @override
+  String get sftpKeepPassword =>
+      'Lascia vuoto per mantenere la password salvata';
+
+  @override
+  String get showPassword => 'Mostra password';
+
+  @override
+  String get hidePassword => 'Nascondi password';
+
+  @override
+  String get sftpFolder => 'Cartella';
+
+  @override
+  String get testConnection => 'Prova connessione';
+
+  @override
+  String get changePin => 'Cambia PIN';
+
+  @override
+  String get enterCurrentPin => 'Inserisci il PIN attuale';
+
+  @override
+  String get changingPin => 'Cambio del PIN...';
+
+  @override
+  String get pinChanged => 'PIN cambiato.';
+
+  @override
+  String get recoveryPhrase => 'Frase di recupero';
+
+  @override
+  String get revealPhraseSubtitle => 'Verrà mostrata la frase di recupero.';
+
+  @override
+  String get phraseShownInfo =>
+      'Queste 24 parole aprono il diario su qualsiasi telefono. Tienile per te, in un posto sicuro.';
+
+  @override
+  String get connectionWorks => 'La connessione funziona.';
+
+  @override
+  String get saved => 'Salvato.';
+
+  @override
+  String savedButUnchecked(String problem) {
+    return 'Salvato, ma non è stato possibile verificare il server. $problem';
+  }
+
+  @override
+  String get backupNotConfigured => 'Prima configura il server di backup.';
+
+  @override
+  String get backupAlreadyRunning =>
+      'C\'è già un backup in corso. Riprova tra un minuto.';
+
+  @override
+  String get backupUpToDate => 'È già tutto nel backup.';
+
+  @override
+  String get serverKeyMatches =>
+      'La chiave del server corrisponde a quella salvata.';
+
+  @override
+  String get trustKeyTitle => 'Fidarsi della nuova chiave del server?';
+
+  @override
+  String get trustKeyWarning =>
+      'Fallo solo se sai che il server è stato cambiato o reinstallato. Altrimenti qualcuno potrebbe intercettare la connessione.';
+
+  @override
+  String savedKey(String fingerprint) {
+    return 'Chiave salvata:\n$fingerprint';
+  }
+
+  @override
+  String presentedKey(String fingerprint) {
+    return 'Chiave presentata ora dal server:\n$fingerprint';
+  }
+
+  @override
+  String get trust => 'Fidati';
+
+  @override
+  String get newKeyTrusted => 'La nuova chiave del server è ora attendibile.';
+
+  @override
+  String get sectionBackup => 'Backup';
+
+  @override
+  String get backupExplanation =>
+      'Le note vengono cifrate su questo telefono prima dell\'invio. Il server non vede mai il tuo testo.';
+
+  @override
+  String serverKey(String fingerprint) {
+    return 'Chiave del server: $fingerprint';
+  }
+
+  @override
+  String get noBackupYet => 'Ancora nessun backup.';
+
+  @override
+  String lastBackup(String when) {
+    return 'Ultimo backup: $when';
+  }
+
+  @override
+  String get lastAttemptFailed => 'L\'ultimo tentativo non è riuscito:';
+
+  @override
+  String get details => 'Dettagli';
+
+  @override
+  String get backUpNow => 'Esegui backup ora';
+
+  @override
+  String get trustNewServerKey => 'Fidati della nuova chiave del server';
+
+  @override
+  String get finishRestoring => 'Completa il ripristino';
+
+  @override
+  String get notesNotDownloadedYet =>
+      'Alcune note non sono ancora state scaricate.';
+
+  @override
+  String get sectionAppearance => 'Aspetto';
+
+  @override
+  String get language => 'Lingua';
+
+  @override
+  String get dateFormat => 'Formato data';
+
+  @override
+  String get languageSystem => 'Sistema';
+
+  @override
+  String get sectionSecurity => 'Sicurezza';
+
+  @override
+  String get showRecoveryPhrase => 'Mostra frase di recupero';
+
+  @override
+  String get autoLock => 'Blocco automatico';
+
+  @override
+  String get autoLockExplanation =>
+      'Blocca il diario dopo che l\'app è rimasta in background per:';
+
+  @override
+  String get autoLockImmediately => 'Subito';
+
+  @override
+  String get sectionAbout => 'Informazioni';
+
+  @override
+  String get aboutText => 'Nikki, un diario privato e cifrato.';
+
+  @override
+  String aboutAuthor(String name) {
+    return 'Realizzata da $name';
+  }
+
+  @override
+  String unreadableNotes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Impossibile leggere $count note.',
+      one: 'Impossibile leggere 1 nota.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupUnreadable => 'Il backup su questo server non è leggibile.';
+
+  @override
+  String get restoreSetupFailed =>
+      'Impossibile configurare il diario su questo telefono.';
+
+  @override
+  String get notesDownloadFailed => 'Impossibile scaricare le note.';
+
+  @override
+  String get waitForDownload => 'Attendi che le note siano scaricate.';
+
+  @override
+  String get tapTryAgainToFinish =>
+      'Tocca \"Riprova\" per completare il ripristino.';
+
+  @override
+  String get restorePinSubtitle =>
+      'Almeno 6 cifre. Vale solo su questo telefono.';
+
+  @override
+  String get backupServer => 'Server di backup';
+
+  @override
+  String get restoreServerHelp =>
+      'Inserisci l\'account SFTP che contiene il backup del diario.';
+
+  @override
+  String get restoringDiary => 'Ripristino del diario...';
+
+  @override
+  String downloadingNotes(int done, int total) {
+    return 'Download delle note: $done di $total';
+  }
+
+  @override
+  String get restoreNotFinished => 'Ripristino non completato';
+
+  @override
+  String get connecting => 'Connessione in corso...';
+
+  @override
+  String get finishRestoreHelp =>
+      'Collegati al server di backup per scaricare il resto. Le note già su questo telefono restano.';
+
+  @override
+  String get notNow => 'Non ora';
+
+  @override
+  String get sectionData => 'Dati';
+
+  @override
+  String get exportNotes => 'Esporta note';
+
+  @override
+  String get exportNotesSubtitle => 'Salva tutte le note in un file JSON';
+
+  @override
+  String get exportWarningTitle => 'Esportare le note?';
+
+  @override
+  String get exportWarningBody =>
+      'Il file esportato non è cifrato: chiunque lo apra può leggere le tue note.';
+
+  @override
+  String get exportPinSubtitle => 'Serve per esportare le tue note.';
+
+  @override
+  String get notesExported => 'Note esportate';
+
+  @override
+  String get exportFailed => 'Esportazione non riuscita';
+}

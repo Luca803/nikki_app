@@ -1,0 +1,290 @@
+{
+  "@@locale": "en",
+  "back": "Back",
+  "cancel": "Cancel",
+  "confirm": "Confirm",
+  "continueButton": "Continue",
+  "pinsDoNotMatch": "The PINs do not match.",
+  "wrongPin": "Wrong PIN. Try again.",
+  "enterYourPin": "Enter your PIN",
+  "chooseNewPin": "Choose a new PIN",
+  "confirmNewPin": "Confirm your new PIN",
+  "pinMinimum": "At least 6 digits.",
+  "@pinMinimum": {
+    "description": "Subtitle under \"Choose a new PIN\"."
+  },
+  "errorGeneric": "Something went wrong. Please try again.",
+  "errorDeviceSecretMissing": "This device lost its key. Use your recovery phrase.",
+  "phraseWrongWordCount": "The phrase must have 24 words.",
+  "phraseUnknownWord": "'{word}' is not a recovery word.",
+  "@phraseUnknownWord": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "phraseBadChecksum": "Some words are wrong or out of order.",
+  "phraseWrongDiary": "This phrase does not match this diary.",
+  "phraseUnusable": "This phrase cannot be used.",
+  "backupErrorAuth": "Wrong username or password.",
+  "backupErrorNetwork": "Cannot reach the server.",
+  "backupErrorHostKey": "The server identity changed.",
+  "backupErrorNotFoundRestoring": "No diary backup was found in this folder.",
+  "backupErrorNotFoundWriting": "The backup folder could not be created or written.",
+  "backupErrorForeign": "This folder already holds a different diary's backup.",
+  "welcomeTagline": "A private diary. Everything you write is encrypted on this phone before it is saved or backed up.",
+  "createNewDiary": "Create new diary",
+  "restoreFromBackup": "Restore from backup",
+  "lockOpenFailed": "The diary could not be opened. If this keeps happening, tap \"Forgot PIN?\".",
+  "useRecoveryPhrase": "Use recovery phrase",
+  "forgotPinQuestion": "Forgot PIN?",
+  "forgotPinTitle": "Forgot PIN",
+  "recoverFailed": "The diary could not be recovered. Try again.",
+  "openingDiary": "Opening your diary...",
+  "newDiaryTitle": "New diary",
+  "choosePin": "Choose a PIN",
+  "confirmPin": "Confirm your PIN",
+  "setupPinSubtitle": "At least 6 digits. You will use it to open your diary.",
+  "creatingDiary": "Creating your diary...",
+  "createFailed": "The diary could not be created. Try again.",
+  "wordsDoNotMatch": "These words do not match your recovery phrase. Check your list and try again.",
+  "writeDownPhraseFirst": "Write down your recovery phrase first.",
+  "yourRecoveryPhrase": "Your recovery phrase",
+  "recoveryPhraseWarning": "Write these 24 words on paper and keep them somewhere safe. They are the only way to recover your diary if you forget your PIN or lose this phone. Never share them.",
+  "wroteThemDown": "I wrote them down",
+  "checkYourPhrase": "Check your phrase",
+  "typeTheseWords": "Type these words from your list.",
+  "wordNumber": "Word #{number}",
+  "@wordNumber": {
+    "description": "Label of a recovery-word field; number is its position (1-24).",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "pinTryAgainIn": "Try again in {time}",
+  "@pinTryAgainIn": {
+    "description": "Lockout countdown; time is mm:ss.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "pinDigitsEntered": "{count, plural, =1{1 digit entered} other{{count} digits entered}}",
+  "@pinDigitsEntered": {
+    "description": "Screen-reader label of the PIN dots.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pinBackspace": "Delete",
+  "@pinBackspace": {
+    "description": "Tooltip of the PIN backspace key."
+  },
+  "pinSubmit": "OK",
+  "@pinSubmit": {
+    "description": "Tooltip of the PIN submit key."
+  },
+  "enterRecoveryPhrase": "Enter your recovery phrase",
+  "phraseEntryHelp": "Type the 24 words in order, separated by spaces or new lines.",
+  "phraseEntryHint": "word1 word2 word3 ...",
+  "timelineEmpty": "Your diary is empty. Tap + to write your first note.",
+  "closeSearch": "Close search",
+  "searchNotesHint": "Search notes",
+  "clearSearch": "Clear",
+  "search": "Search",
+  "calendar": "Calendar",
+  "readingView": "Reading view",
+  "dayView": "Day view",
+  "newestFirst": "Newest first",
+  "oldestFirst": "Oldest first",
+  "settings": "Settings",
+  "noNotesMatch": "No notes match.",
+  "newNote": "New note",
+  "emptyNote": "Empty note",
+  "previousMonth": "Previous month",
+  "nextMonth": "Next month",
+  "delete": "Delete",
+  "saveFailed": "Couldn't save. Your text is kept.",
+  "deleteNoteTitle": "Delete this note?",
+  "deleteNoteBody": "It will also be removed from the backup.",
+  "deleteFailed": "Couldn't delete the note.",
+  "noteMissing": "This note no longer exists.",
+  "moreOptions": "More options",
+  "noteTitle": "Title",
+  "changeDate": "Change date",
+  "noteCreatedEdited": "Created {created} · Edited {edited}",
+  "@noteCreatedEdited": {
+    "description": "Both values are a formatted date and time.",
+    "placeholders": {
+      "created": {
+        "type": "String"
+      },
+      "edited": {
+        "type": "String"
+      }
+    }
+  },
+  "noteBody": "Note",
+  "@noteBody": {
+    "description": "Screen-reader name of the note text field."
+  },
+  "noteBodyHint": "Write something…",
+  "formatHeading1": "Heading 1",
+  "formatHeading2": "Heading 2",
+  "formatBold": "Bold",
+  "formatItalic": "Italic",
+  "formatStrikethrough": "Strikethrough",
+  "formatBulletedList": "Bulleted list",
+  "formatNumberedList": "Numbered list",
+  "formatCheckbox": "Checkbox",
+  "save": "Save",
+  "done": "Done",
+  "tryAgain": "Try again",
+  "sftpRequired": "Required",
+  "sftpInvalidPort": "Enter a port number",
+  "sftpServer": "Server",
+  "sftpPort": "Port",
+  "sftpUsername": "Username",
+  "sftpPassword": "Password",
+  "sftpKeepPassword": "Leave empty to keep the saved password",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "sftpFolder": "Folder",
+  "testConnection": "Test connection",
+  "changePin": "Change PIN",
+  "enterCurrentPin": "Enter your current PIN",
+  "changingPin": "Changing your PIN...",
+  "pinChanged": "PIN changed.",
+  "recoveryPhrase": "Recovery phrase",
+  "revealPhraseSubtitle": "Your recovery phrase will be shown.",
+  "phraseShownInfo": "These 24 words can open your diary on any phone. Keep them private and somewhere safe.",
+  "connectionWorks": "Connection works.",
+  "saved": "Saved.",
+  "savedButUnchecked": "Saved, but the server could not be checked. {problem}",
+  "@savedButUnchecked": {
+    "description": "problem is one of the backup error messages.",
+    "placeholders": {
+      "problem": {
+        "type": "String"
+      }
+    }
+  },
+  "backupNotConfigured": "Set up the backup server first.",
+  "backupAlreadyRunning": "A backup is already running. Try again in a minute.",
+  "backupUpToDate": "Everything is already backed up.",
+  "serverKeyMatches": "The server key matches the saved one.",
+  "trustKeyTitle": "Trust the new server key?",
+  "trustKeyWarning": "Do this only if you know the server was changed or reinstalled. Otherwise someone may be intercepting the connection.",
+  "savedKey": "Saved key:\n{fingerprint}",
+  "@savedKey": {
+    "placeholders": {
+      "fingerprint": {
+        "type": "String"
+      }
+    }
+  },
+  "presentedKey": "Key the server presents now:\n{fingerprint}",
+  "@presentedKey": {
+    "placeholders": {
+      "fingerprint": {
+        "type": "String"
+      }
+    }
+  },
+  "trust": "Trust",
+  "newKeyTrusted": "The new server key is trusted.",
+  "sectionBackup": "Backup",
+  "backupExplanation": "Notes are encrypted on this phone before upload. The server never sees your text.",
+  "serverKey": "Server key: {fingerprint}",
+  "@serverKey": {
+    "placeholders": {
+      "fingerprint": {
+        "type": "String"
+      }
+    }
+  },
+  "noBackupYet": "No backup yet.",
+  "lastBackup": "Last backup: {when}",
+  "@lastBackup": {
+    "description": "when is a formatted date and time.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "lastAttemptFailed": "Last attempt failed:",
+  "details": "Details",
+  "backUpNow": "Back up now",
+  "trustNewServerKey": "Trust new server key",
+  "finishRestoring": "Finish restoring",
+  "notesNotDownloadedYet": "Some notes were not downloaded yet.",
+  "sectionAppearance": "Appearance",
+  "language": "Language",
+  "dateFormat": "Date format",
+  "languageSystem": "System",
+  "@languageSystem": {
+    "description": "Language option: follow the phone language."
+  },
+  "sectionSecurity": "Security",
+  "showRecoveryPhrase": "Show recovery phrase",
+  "autoLock": "Auto-lock",
+  "autoLockExplanation": "Lock the diary after the app has been in the background for:",
+  "autoLockImmediately": "Immediately",
+  "sectionAbout": "About",
+  "aboutText": "Nikki, a private encrypted diary.",
+  "aboutAuthor": "Made by {name}",
+  "@aboutAuthor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "unreadableNotes": "{count, plural, =1{1 note could not be read.} other{{count} notes could not be read.}}",
+  "@unreadableNotes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupUnreadable": "The backup on this server cannot be read.",
+  "restoreSetupFailed": "Your diary could not be set up on this phone.",
+  "notesDownloadFailed": "Your notes could not be downloaded.",
+  "waitForDownload": "Please wait until your notes are downloaded.",
+  "tapTryAgainToFinish": "Tap \"Try again\" to finish restoring.",
+  "restorePinSubtitle": "At least 6 digits. It is used only on this phone.",
+  "backupServer": "Backup server",
+  "restoreServerHelp": "Enter the SFTP account that holds your diary backup.",
+  "restoringDiary": "Restoring your diary...",
+  "downloadingNotes": "Downloading notes: {done} of {total}",
+  "@downloadingNotes": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "restoreNotFinished": "Restore not finished",
+  "connecting": "Connecting...",
+  "finishRestoreHelp": "Connect to your backup server to download the rest. Notes already on this phone are kept.",
+  "notNow": "Not now",
+  "sectionData": "Data",
+  "exportNotes": "Export notes",
+  "exportNotesSubtitle": "Save all notes as a JSON file",
+  "exportWarningTitle": "Export notes?",
+  "exportWarningBody": "The exported file is not encrypted: anyone who opens it can read your notes.",
+  "exportPinSubtitle": "Needed to export your notes.",
+  "notesExported": "Notes exported",
+  "exportFailed": "Export failed"
+}

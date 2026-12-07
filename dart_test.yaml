@@ -1,0 +1,3 @@
+tags:
+  integration:
+    description: Runs against a real SFTP server (set NIKKI_SFTP_* env vars).
