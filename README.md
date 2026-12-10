@@ -351,6 +351,12 @@ Issues and pull requests are welcome. Run `flutter analyze` and
 `flutter test` before opening a pull request; UI strings go in both
 `lib/l10n/app_en.arb` and `lib/l10n/app_it.arb`.
 
+## Acknowledgements
+
+The UI was designed and reviewed with the help of the **cerebro-design**
+and **cerebro-audit** Claude Code skills from
+[cerebro](https://github.com/mattparadis/cerebro-flutter).
+
 ## License
 
 Nikki is free software: you can redistribute it and/or modify it under the
