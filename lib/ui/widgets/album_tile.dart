@@ -2,9 +2,18 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
 
+/// Width over height of an [AlbumTile] in the grid: square at the default
+/// text size, taller as text grows, so two lines of name, the count and some
+/// of the emoji always fit.
+double albumTileAspectRatio(BuildContext context) {
+  final scale = MediaQuery.textScalerOf(context).scale(1);
+  return 1 / (0.6 + 0.4 * (scale < 1 ? 1 : scale));
+}
+
 /// A square tile of the Albums grid: a large [leading] (emoji or icon) on
-/// [color], the [name] and an optional [subtitle] (the note count). Every
-/// part shrinks or ellipsizes, so long names and large text sizes fit.
+/// [color], the [name] and an optional [subtitle] (the note count). The texts
+/// keep the height they need and [leading] shrinks into the rest; the grid
+/// makes tiles taller with large text ([albumTileAspectRatio]).
 class AlbumTile extends StatelessWidget {
   const AlbumTile({
     super.key,
@@ -41,34 +50,29 @@ class AlbumTile extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Flexible(
-                    flex: 2,
+                  Expanded(
                     child: FittedBox(fit: BoxFit.scaleDown, child: leading),
                   ),
                   const SizedBox(height: 8),
-                  Flexible(
-                    child: Text(
-                      name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: theme.titleMedium?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w600,
-                      ),
+                  Text(
+                    name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: theme.titleMedium?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   if (subtitle != null) ...[
                     const SizedBox(height: 4),
-                    Flexible(
-                      child: Text(
-                        subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        // Full white: dimmed, it is too faint on some
-                        // palette colors.
-                        style: theme.labelMedium?.copyWith(color: Colors.white),
-                      ),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      // Full white: dimmed, it is too faint on some palette
+                      // colors.
+                      style: theme.labelMedium?.copyWith(color: Colors.white),
                     ),
                   ],
                 ],

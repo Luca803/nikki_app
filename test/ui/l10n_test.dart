@@ -6,6 +6,7 @@ import 'package:intl/date_symbol_data_local.dart';
 // Flutter's keyboard LockState clashes with ours.
 import 'package:material_ui/material_ui.dart' hide LockState;
 import 'package:nikki/backup/backup_backend.dart';
+import 'package:nikki/l10n/app_localizations.dart';
 import 'package:nikki/notes/note.dart';
 import 'package:nikki/ui/preferences.dart';
 
@@ -45,6 +46,12 @@ void main() {
     final it = _arb('app_it.arb');
     List<String> messages(Map<String, dynamic> arb) =>
         arb.keys.where((k) => !k.startsWith('@')).toList()..sort();
+
+    test('Italian counts one selected note in the singular', () {
+      final it = lookupAppLocalizations(const Locale('it'));
+      expect(it.selectedCount(1), '1 selezionata');
+      expect(it.selectedCount(3), '3 selezionate');
+    });
 
     test('have the same keys', () {
       expect(messages(it), messages(en));

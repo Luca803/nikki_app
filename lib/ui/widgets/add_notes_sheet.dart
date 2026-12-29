@@ -15,6 +15,9 @@ import '../theme.dart';
 Future<void> showAddNotesSheet(BuildContext context, String albumId) =>
     showModalBottomSheet<void>(
       context: context,
+      // Above the bottom bar, as dialogs are, and below the status bar.
+      useRootNavigator: true,
+      useSafeArea: true,
       showDragHandle: true,
       isScrollControlled: true,
       backgroundColor: NikkiColors.surface,

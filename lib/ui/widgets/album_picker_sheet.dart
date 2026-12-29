@@ -19,6 +19,9 @@ Future<void> showAlbumPickerSheet(
   final services = ref.read(appServicesProvider);
   return showModalBottomSheet<void>(
     context: context,
+    // Above the bottom bar, as dialogs are, and below the status bar.
+    useRootNavigator: true,
+    useSafeArea: true,
     showDragHandle: true,
     isScrollControlled: true,
     backgroundColor: NikkiColors.surface,

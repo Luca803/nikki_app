@@ -404,4 +404,16 @@ void main() {
     await back(tester);
     expect(exits, 1);
   });
+
+  testWidgets('a selected card keeps its time readable', (tester) async {
+    await startWithFavorites(tester, []);
+    await tester.longPress(card(newer));
+    await tester.pumpAndSettle();
+    final time = find.descendant(of: card(newer), matching: find.text('08:00'));
+    final background = tester.widget<Card>(card(newer)).color!;
+    expect(
+      contrastRatio(paintedTextColor(tester, time), background),
+      greaterThanOrEqualTo(4.5),
+    );
+  });
 }

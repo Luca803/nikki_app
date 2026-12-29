@@ -602,7 +602,13 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String selectedCount(int count) {
-    return '$count selezionate';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count selezionate',
+      one: '1 selezionata',
+    );
+    return '$_temp0';
   }
 
   @override

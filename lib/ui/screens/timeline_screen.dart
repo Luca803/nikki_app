@@ -47,6 +47,9 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
     with NoteSelection {
   final _scroll = ItemScrollController();
   final _query = TextEditingController();
+  // Focused when search opens, not each time the field is rebuilt (as after
+  // selection mode), so ending a selection does not raise the keyboard.
+  final _queryFocus = FocusNode();
   bool _searching = false;
   SearchFilterState _filter = const SearchFilterState();
   // Session-only; not persisted.
@@ -55,12 +58,16 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
   @override
   void dispose() {
     _query.dispose();
+    _queryFocus.dispose();
     super.dispose();
   }
 
   void _openNote(String id) => context.push('/note/$id');
 
-  void _startSearch() => setState(() => _searching = true);
+  void _startSearch() {
+    setState(() => _searching = true);
+    _queryFocus.requestFocus();
+  }
 
   void _closeSearch() => setState(() {
     _searching = false;
@@ -72,6 +79,8 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
     final byDay = {for (final g in groups) g.date: g.notes};
     final picked = await showModalBottomSheet<DateTime>(
       context: context,
+      // Above the bottom bar, as dialogs are.
+      useRootNavigator: true,
       showDragHandle: true,
       backgroundColor: NikkiColors.surface,
       builder: (sheet) => DayCalendar(
@@ -139,7 +148,7 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
         title: TextField(
           key: const ValueKey('search-field'),
           controller: _query,
-          autofocus: true,
+          focusNode: _queryFocus,
           textInputAction: TextInputAction.search,
           decoration: InputDecoration(
             hintText: l.searchNotesHint,
@@ -487,8 +496,11 @@ class NoteCard extends ConsumerWidget {
                             ? '${formatDate(note.entryDate, ref.watch(displayPrefsProvider).dateFormat)}'
                                   ' · $time'
                             : time,
+                        // Dimmed text is too faint on the selected color.
                         style: theme.labelMedium?.copyWith(
-                          color: NikkiColors.textDim,
+                          color: selected
+                              ? NikkiColors.text
+                              : NikkiColors.textDim,
                         ),
                       ),
                     ),

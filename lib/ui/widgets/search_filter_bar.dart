@@ -44,6 +44,8 @@ class SearchFilterBar extends StatelessWidget {
     child: FilterChip(
       key: ValueKey('filter-$key'),
       label: Text(label),
+      // The default label color is dark on the dark selected color.
+      labelStyle: const TextStyle(color: NikkiColors.text),
       selected: selected,
       // The default is the scheme's unset secondary color.
       selectedColor: Color.alphaBlend(

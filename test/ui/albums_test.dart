@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -523,6 +524,43 @@ void main() {
     await openTab(tester, 'albums');
     expect(MediaQuery.textScalerOf(tester.element(newAlbumTile)).scale(10), 20);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a long name is not hidden by the note count on a small '
+      'phone, at any text size', (tester) async {
+    const name = 'Mountain trips with the family, 2026';
+    final app = await startWithAlbums(tester, albums: [name]);
+    tester.view.physicalSize = const Size(360 * 3, 640 * 3);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await openTab(tester, 'albums');
+    final tile = albumTile(album(app, name));
+    for (final scale in [1.0, 1.3, 2.0]) {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final title = tester.renderObject<RenderParagraph>(
+        find.descendant(of: tile, matching: find.text(name)),
+      );
+      // The title gets the height its lines need: it is not squeezed.
+      expect(
+        title.size.height,
+        closeTo(title.getMaxIntrinsicHeight(title.size.width), 0.5),
+        reason: 'x$scale',
+      );
+      final count = find.descendant(of: tile, matching: find.text('0 notes'));
+      expect(
+        tester
+            .getBottomLeft(find.descendant(of: tile, matching: find.text(name)))
+            .dy,
+        lessThanOrEqualTo(tester.getTopLeft(count).dy),
+        reason: 'x$scale',
+      );
+      expect(
+        tester.getBottomLeft(count).dy,
+        lessThanOrEqualTo(tester.getBottomLeft(tile).dy),
+        reason: 'x$scale',
+      );
+    }
   });
 
   test('the album palette has one readable color per index', () {

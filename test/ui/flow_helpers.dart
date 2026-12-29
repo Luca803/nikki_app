@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -178,3 +179,14 @@ Future<void> settleIo(WidgetTester tester, {int rounds = 20}) async {
     await tester.pump();
   }
 }
+
+/// WCAG contrast ratio of [a] against [b] (opaque colors).
+double contrastRatio(Color a, Color b) {
+  final la = a.computeLuminance(), lb = b.computeLuminance();
+  final (hi, lo) = la > lb ? (la, lb) : (lb, la);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/// The color [text] (a [Text] finder) is painted in.
+Color paintedTextColor(WidgetTester tester, Finder text) =>
+    tester.renderObject<RenderParagraph>(text).text.style!.color!;

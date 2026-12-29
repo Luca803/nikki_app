@@ -105,4 +105,60 @@ void main() {
 
     expect(tester.getTopLeft(visible), before);
   });
+
+  testWidgets('bottom sheets cover the bar', (tester) async {
+    final a = noteAt(DateTime(2026, 3, 10, 8), 'A');
+    await startUnlocked(
+      tester,
+      notes: [a],
+      prepare: (s) async {
+        await s.notes.loadAll();
+        await s.organizer.load();
+        await s.organizer.update(
+          (o) => o.addAlbum(name: 'Trips', emoji: '🌊', color: 0),
+        );
+      },
+    );
+
+    /// While a sheet is open, a tap on the Albums tab does not reach the
+    /// bar; then the sheet is closed.
+    Future<void> expectBarCovered(String sheet) async {
+      expect(find.byType(BottomSheet), findsOneWidget, reason: sheet);
+      final bar = tester.renderObject(find.byType(NavigationBar));
+      final hit = tester.hitTestOnBinding(tester.getCenter(tab('albums')));
+      expect(
+        hit.path.any((entry) => entry.target == bar),
+        isFalse,
+        reason: sheet,
+      );
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing, reason: sheet);
+    }
+
+    await tester.tap(find.byTooltip('Calendar'));
+    await tester.pumpAndSettle();
+    await expectBarCovered('calendar');
+    expect(favoritesTile, findsNothing);
+
+    await tester.longPress(find.byKey(ValueKey('note-${a.id}')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Add to album'));
+    await tester.pumpAndSettle();
+    await expectBarCovered('album picker');
+    expect(favoritesTile, findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    await openTab(tester, 'albums');
+    await tester.tap(find.text('Trips'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('More options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add notes'));
+    await tester.pumpAndSettle();
+    await expectBarCovered('add notes');
+    // Still in the album, not back on the grid.
+    expect(favoritesTile, findsNothing);
+  });
 }

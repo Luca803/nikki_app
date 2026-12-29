@@ -174,7 +174,7 @@
   "navStats": "Statistiche",
   "comingSoon": "In arrivo",
   "favorites": "Preferite",
-  "selectedCount": "{count} selezionate",
+  "selectedCount": "{count, plural, =1{1 selezionata} other{{count} selezionate}}",
   "addToFavorites": "Aggiungi alle preferite",
   "removeFromFavorites": "Togli dalle preferite",
   "favoritesEmpty": "Tocca il cuore su una nota per trovarla qui.",

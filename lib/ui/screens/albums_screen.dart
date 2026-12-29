@@ -38,6 +38,7 @@ class AlbumsScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(l.navAlbums)),
       body: GridView.count(
         crossAxisCount: 2,
+        childAspectRatio: albumTileAspectRatio(context),
         padding: const EdgeInsets.all(12),
         mainAxisSpacing: 8,
         crossAxisSpacing: 8,

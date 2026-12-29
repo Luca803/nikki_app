@@ -186,4 +186,39 @@ void main() {
     expectCards([lisbon, porto]);
     expect(tester.widget<FilterChip>(yearChip(2025)).selected, isTrue);
   });
+
+  testWidgets('a selected chip has a readable label', (tester) async {
+    await openSearch(tester);
+    await tap(tester, favoritesChip);
+    final label = find.descendant(
+      of: favoritesChip,
+      matching: find.text('Favorites'),
+    );
+    final chip = tester.widget<FilterChip>(favoritesChip);
+    expect(
+      contrastRatio(paintedTextColor(tester, label), chip.selectedColor!),
+      greaterThanOrEqualTo(4.5),
+    );
+  });
+
+  testWidgets('ending selection does not bring the keyboard back', (
+    tester,
+  ) async {
+    bool fieldFocused() => tester
+        .widget<EditableText>(
+          find.descendant(of: searchField, matching: find.byType(EditableText)),
+        )
+        .focusNode
+        .hasFocus;
+    await openSearch(tester);
+    expect(fieldFocused(), isTrue);
+    await type(tester, 'mare');
+    await tester.longPress(card(home));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('1 selected'), findsNothing);
+    expect(searchField, findsOneWidget);
+    expect(fieldFocused(), isFalse);
+  });
 }
