@@ -13,7 +13,7 @@ import 'package:nikki/ai/embedder.dart';
 import 'package:nikki/ai/onnx_embedder.dart';
 import 'package:nikki/organizer/tags.dart';
 
-/// Words are tokens; `boom` makes [run] throw, `hang` never returns,
+/// Words are tokens; `boom` makes [run] throw, `slow` takes 500 ms,
 /// `exit` ends the isolate.
 class _StubBackend implements EmbeddingBackend {
   _StubBackend(this.dir, {this.hangOnClose = false});
@@ -21,7 +21,7 @@ class _StubBackend implements EmbeddingBackend {
   final String dir;
   final bool hangOnClose;
 
-  static const _boom = 900001, _hang = 900002, _exit = 900003;
+  static const _boom = 900001, _slow = 900002, _exit = 900003;
 
   @override
   List<int> tokenize(String text, {required bool special}) {
@@ -30,7 +30,7 @@ class _StubBackend implements EmbeddingBackend {
         if (w.isNotEmpty)
           switch (w) {
             'boom' => _boom,
-            'hang' => _hang,
+            'slow' => _slow,
             'exit' => _exit,
             _ => 10 + w.length,
           },
@@ -41,7 +41,9 @@ class _StubBackend implements EmbeddingBackend {
   @override
   Future<Float32List> run(List<int> ids) async {
     if (ids.contains(_boom)) throw StateError('runtime failure');
-    if (ids.contains(_hang)) await Completer<void>().future;
+    if (ids.contains(_slow)) {
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    }
     if (ids.contains(_exit)) Isolate.exit();
     final r = math.Random(ids.fold<int>(0, (a, b) => (a * 31 + b) & 0xffffff));
     return Float32List.fromList([for (var i = 0; i < 768; i++) r.nextDouble()]);
@@ -49,7 +51,13 @@ class _StubBackend implements EmbeddingBackend {
 
   @override
   Future<void> close() async {
-    if (hangOnClose) await Completer<void>().future;
+    if (hangOnClose) {
+      // A heartbeat that only a killed isolate stops.
+      Timer.periodic(const Duration(milliseconds: 20), (_) {
+        File('$dir/alive').writeAsStringSync('1');
+      });
+      await Completer<void>().future;
+    }
     File('$dir/closed').writeAsStringSync('1');
   }
 }
@@ -160,10 +168,13 @@ void main() {
     final e = make(_stub);
     await e.stop();
     await e.start();
-    final hung = e.embedQuery('hang');
+    final slow = e.embedQuery('slow');
     await Future<void>.delayed(const Duration(milliseconds: 50));
     final stopped = e.stop();
-    await expectLater(hung, throwsA(isA<EmbedderException>()));
+    final sw = Stopwatch()..start();
+    await expectLater(slow, throwsA(isA<EmbedderException>()));
+    // Failed at once, not after the run.
+    expect(sw.elapsedMilliseconds, lessThan(300));
     await stopped;
     expect(File('${dir.path}/closed').existsSync(), isTrue);
     expect(e.isRunning, isFalse);
@@ -181,6 +192,42 @@ void main() {
     await e.stop();
     expect(sw.elapsedMilliseconds, lessThan(2000));
     expect(e.isRunning, isFalse);
+    final alive = File('${dir.path}/alive');
+    expect(alive.existsSync(), isTrue, reason: 'close was reached');
+    alive.deleteSync();
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(alive.existsSync(), isFalse, reason: 'the isolate is dead');
+  });
+
+  test('stop ends a long document after its current run', () async {
+    final e = make(_stub);
+    await e.start();
+    // Ten chunks of 500 ms each: closing only after all of them would miss
+    // the 3 s close timeout, and the session would not be closed.
+    final sentence = 'slow ${List.filled(300, 'parola').join(' ')}.';
+    final doc = e.embedDocument(List.filled(10, sentence).join(' '));
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    final sw = Stopwatch()..start();
+    await Future.wait([
+      e.stop(),
+      expectLater(doc, throwsA(isA<EmbedderException>())),
+    ]);
+    expect(File('${dir.path}/closed').existsSync(), isTrue);
+    expect(sw.elapsedMilliseconds, lessThan(2000));
+  });
+
+  test('a new start waits for the previous isolate to be gone', () async {
+    final e = make(_stub);
+    await e.start();
+    final slow = e.embedQuery('slow');
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    unawaited(e.stop());
+    await expectLater(slow, throwsA(isA<EmbedderException>()));
+    await e.start();
+    // The old session was closed before the new one was loaded.
+    expect(File('${dir.path}/closed').existsSync(), isTrue);
+    expect(await e.embedQuery('ok'), hasLength(256));
+    await e.stop();
   });
 
   test('stop during start cancels it', () async {
@@ -221,10 +268,6 @@ void main() {
     await Future.wait([e.start(), e.start()]);
     expect(await e.embedQuery('uno'), hasLength(256));
     await e.stop();
-  });
-
-  test('tokenCount is not served on the calling isolate', () {
-    expect(() => make(_stub).tokenCount('x'), throwsUnsupportedError);
   });
 
   // The real tokenizer against ids from the reference (Python) tokenizer.

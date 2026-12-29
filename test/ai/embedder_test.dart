@@ -7,6 +7,9 @@ import 'package:nikki/ai/embedder.dart';
 import 'package:nikki/ai/theme_labels.dart';
 import 'package:nikki/organizer/tags.dart';
 
+int _words(String s) =>
+    s.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length;
+
 double _norm(Float32List v) => math.sqrt(v.fold(0.0, (s, x) => s + x * x));
 
 /// Invented text of [sentences] sentences of ten words each.
@@ -107,7 +110,8 @@ void main() {
       expect(v.length, greaterThan(3));
       expect(
         v.length,
-        chunkText(text, tokenCount: e.tokenCount).length,
+        // The fake's tokens are words.
+        chunkText(text, tokenCount: _words).length,
         reason: 'one vector per chunkText chunk',
       );
       for (final x in v) {

@@ -39,6 +39,10 @@ class OnnxEmbedder implements Embedder {
 
   _Worker? _worker;
   _Worker? _startingWorker;
+
+  /// The last isolate started; a new one waits until it is gone, so two
+  /// models are never loaded at once.
+  _Worker? _last;
   Future<void>? _starting;
   int _startingStops = 0;
 
@@ -63,12 +67,16 @@ class OnnxEmbedder implements Embedder {
 
   Future<void> _start() async {
     final stops = _stops;
-    final worker = _startingWorker = _Worker(
+    final previous = _last;
+    final worker = _last = _startingWorker = _Worker(
       _closeTimeout,
       onDead: _forget,
       loadTimeout: _loadTimeout,
     );
     try {
+      // Not running (start returns early otherwise), so it is shutting down.
+      await previous?.done;
+      if (stops != _stops) throw const EmbedderException('stopped');
       await worker.spawn(
         _Init(
           modelDir: modelDir.path,
@@ -100,14 +108,6 @@ class OnnxEmbedder implements Embedder {
     _worker = _startingWorker = null;
     await Future.wait([?worker?.shutDown(), ?starting?.shutDown()]);
   }
-
-  /// Not available: the tokenizer lives in the isolate, and loading a second
-  /// copy here would block this isolate for seconds. Documents are chunked
-  /// by token count inside [embedDocument].
-  @override
-  int tokenCount(String text) => throw UnsupportedError(
-    'OnnxEmbedder counts tokens only inside its isolate',
-  );
 
   @override
   Future<List<Float32List>> embedDocument(String text) async =>
@@ -154,12 +154,18 @@ class _Worker {
   final _loaded = Completer<void>();
   final _closed = Completer<void>();
   bool _killed = false;
+  bool _spawned = false;
+  final _done = Completer<void>();
+
+  /// Completes when the isolate has been killed.
+  Future<void> get done => _done.future;
   final _pending = <int, Completer<Object?>>{};
   int _nextId = 0;
   bool alive = false;
   Future<void>? _shutDown;
 
   Future<void> spawn(_Init init) async {
+    _spawned = true;
     _port.handler = _onMessage;
     try {
       _isolate = await Isolate.spawn(
@@ -235,7 +241,9 @@ class _Worker {
     for (final c in pending) {
       c.completeError(EmbedderException(reason));
     }
-    await _loaded.future.timeout(_loadTimeout, onTimeout: () {});
+    if (_spawned) {
+      await _loaded.future.timeout(_loadTimeout, onTimeout: () {});
+    }
     final inbox = _inbox;
     if (inbox != null && !_closed.isCompleted) {
       inbox.send(const _Close());
@@ -244,6 +252,7 @@ class _Worker {
     _killed = true;
     _isolate?.kill(priority: Isolate.immediate);
     _port.close();
+    _done.complete();
   }();
 }
 
@@ -315,17 +324,19 @@ Future<void> _isolateMain(_Init init) async {
     reply.send(_Failure(null, 'model failed to load: ${_describe(error)}'));
     return;
   }
-  final pipeline = EmbeddingPipeline(backend);
-  final inbox = ReceivePort();
   var closing = false;
+  final pipeline = EmbeddingPipeline(_StopsWhenClosing(backend, () => closing));
+  final inbox = ReceivePort();
   var queue = Future<void>.value();
   inbox.listen((message) {
     if (message is _Close) {
       if (closing) return;
       closing = true;
-      // Not queued: the session closes as soon as the native side is free.
+      // The request being served stops after its current native run, which
+      // cannot be aborted; once it has freed its tensors, the session closes.
       unawaited(() async {
         try {
+          await queue;
           await backend.close();
         } catch (_) {}
         reply.send(const _Closed());
@@ -350,6 +361,27 @@ Future<void> _isolateMain(_Init init) async {
     });
   });
   reply.send(_Ready(inbox.sendPort));
+}
+
+/// [backend], refusing new runs once [closing] is true.
+class _StopsWhenClosing implements EmbeddingBackend {
+  _StopsWhenClosing(this.backend, this.closing);
+
+  final EmbeddingBackend backend;
+  final bool Function() closing;
+
+  @override
+  List<int> tokenize(String text, {required bool special}) =>
+      backend.tokenize(text, special: special);
+
+  @override
+  Future<Float32List> run(List<int> ids) {
+    if (closing()) throw const EmbedderException('stopped');
+    return backend.run(ids);
+  }
+
+  @override
+  Future<void> close() => backend.close();
 }
 
 /// What can be said about [error] without risking the text being embedded:

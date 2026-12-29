@@ -32,11 +32,13 @@ abstract class Embedder {
   /// The vector of every theme's label prompt ([themeLabelInput]).
   Future<Map<ThemeTag, Float32List>> labelVectors();
 
-  /// Model tokens in [text], without the special tokens.
-  int tokenCount(String text);
+  // No token counting here: the tokenizer may live in another isolate, and
+  // documents are chunked inside [embedDocument].
 
   /// Unloads the model; calls still waiting fail with [EmbedderException].
-  /// Does nothing when already stopped.
+  /// Does nothing when already stopped. Callers on the lock path need not
+  /// await it: it may take a while (an implementation can have to wait for a
+  /// model load or a native run to end before it can free the model).
   Future<void> stop();
 }
 
@@ -71,6 +73,7 @@ class EmbeddingPipeline {
 
   final EmbeddingBackend backend;
 
+  /// Model tokens in [text], without the special tokens.
   int tokenCount(String text) => backend.tokenize(text, special: false).length;
 
   Future<List<Float32List>> document(String text) async {
@@ -130,9 +133,6 @@ class FakeEmbedder implements Embedder {
     stopCount++;
     _running = false;
   }
-
-  @override
-  int tokenCount(String text) => _pipeline.tokenCount(text);
 
   @override
   Future<List<Float32List>> embedDocument(String text) =>

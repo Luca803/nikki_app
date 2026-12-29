@@ -62,6 +62,8 @@ android {
 
     buildTypes {
         release {
+            // Flutter's plugin turns on R8 for release; keep ONNX Runtime.
+            proguardFiles("proguard-rules.pro")
             signingConfig =
                 if (hasReleaseKey) {
                     signingConfigs.getByName("release")
