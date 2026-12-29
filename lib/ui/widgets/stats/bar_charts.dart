@@ -4,31 +4,53 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../theme.dart';
 
-/// The ambient text scaler, reduced by one common factor if needed so the
-/// widest of [texts] fits in [width] on one line. A single factor keeps
-/// every label of a chart the same size.
-TextScaler _fitting(
+/// The width of the widest of [texts] on one line with [scaler].
+double _widest(
   BuildContext context,
   List<String> texts,
   TextStyle? style,
-  double width,
+  TextScaler scaler,
 ) {
-  final ambient = MediaQuery.textScalerOf(context);
   final direction = Directionality.of(context);
   var widest = 0.0;
   for (final t in texts) {
     final p = TextPainter(
       text: TextSpan(text: t, style: style),
       textDirection: direction,
-      textScaler: ambient,
+      textScaler: scaler,
       maxLines: 1,
     )..layout();
     widest = math.max(widest, p.width);
     p.dispose();
   }
+  return widest;
+}
+
+/// The ambient text scaler, reduced by one common factor if needed so the
+/// widest of [texts] fits in [width] on one line. A single factor keeps
+/// every label of a chart the same size.
+///
+/// With [minFactor], texts of several words are reduced at most to that
+/// fraction of the ambient size and left to wrap, but always enough for
+/// their widest word to fit: words are never broken.
+TextScaler _fitting(
+  BuildContext context,
+  List<String> texts,
+  TextStyle? style,
+  double width, {
+  double? minFactor,
+}) {
+  final ambient = MediaQuery.textScalerOf(context);
+  final widest = _widest(context, texts, style, ambient);
   if (widest <= width || width <= 0) return ambient;
+  var factor = width / widest;
+  if (minFactor != null) {
+    final words = [for (final t in texts) ...t.split(RegExp(r'\s+'))];
+    final wordFactor = width / _widest(context, words, style, ambient);
+    factor = math.max(factor, math.min(minFactor, wordFactor));
+  }
   final size = style?.fontSize ?? 14;
-  return TextScaler.linear(ambient.scale(size) / size * width / widest);
+  return TextScaler.linear(ambient.scale(size) / size * factor);
 }
 
 /// Vertical bars, one per value, each with its value above and its label
@@ -128,10 +150,15 @@ class VerticalBarChart extends StatelessWidget {
   }
 }
 
-/// Horizontal bars, one row per value: label, bar, value. Labels stay on
-/// one line, all shrinking together if the widest would take more than
-/// 40% of the width. Each row is read as "label: value".
+/// Horizontal bars, one row per value: label, bar, value. Labels take at
+/// most 40% of the width: they shrink together to stay on one line, but by
+/// no more than 15% for labels of several words (such as personal tag
+/// names), which wrap onto a second line instead. Each row is read as
+/// "label: value".
 class HorizontalBarChart extends StatelessWidget {
+  /// The smallest a label is shrunk to, as a fraction of the text size.
+  static const _minLabelFactor = 0.85;
+
   const HorizontalBarChart({
     super.key,
     required this.values,
@@ -148,15 +175,23 @@ class HorizontalBarChart extends StatelessWidget {
     final labelStyle = theme.bodyMedium?.copyWith(color: NikkiColors.textDim);
     return LayoutBuilder(
       builder: (context, constraints) {
+        final maxLabel = constraints.maxWidth * 0.4;
         final labelScaler = _fitting(
           context,
           labels,
           labelStyle,
-          constraints.maxWidth * 0.4,
+          maxLabel,
+          minFactor: _minLabelFactor,
+        );
+        final labelWidth = math.min(
+          _widest(context, labels, labelStyle, labelScaler),
+          maxLabel,
         );
         return Table(
-          columnWidths: const {
-            0: IntrinsicColumnWidth(),
+          columnWidths: {
+            // The label and its padding; a fraction of a pixel more so that
+            // the widest label is not wrapped by rounding.
+            0: FixedColumnWidth(labelWidth.ceilToDouble() + 1 + 8),
             1: FlexColumnWidth(),
             2: IntrinsicColumnWidth(),
           },
@@ -176,8 +211,8 @@ class HorizontalBarChart extends StatelessWidget {
                       ),
                       child: Text(
                         labels[i],
-                        maxLines: 1,
-                        softWrap: false,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         textScaler: labelScaler,
                         style: labelStyle,
                       ),

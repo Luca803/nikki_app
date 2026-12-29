@@ -500,6 +500,55 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('a long tag name wraps instead of shrinking every theme', (
+    tester,
+  ) async {
+    final notes = fixture();
+    const long = 'Vacanza in Portogallo e Spagna';
+    await startStats(
+      tester,
+      notes: notes,
+      prepare: (s) async {
+        await s.notes.loadAll();
+        await s.organizer.load();
+        await s.organizer.update((o) {
+          final next = o.addPersonalTag(name: long);
+          return next
+              .addTag([for (final n in notes) n.id], next.personalTags[0].id)
+              .addTag([notes[0].id], 'stress');
+        });
+      },
+    );
+    tester.view
+      ..physicalSize = const Size(1080, 2340)
+      ..devicePixelRatio = 3;
+    var atOne = 0.0;
+    for (final textScale in [1.0, 2.0]) {
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await openStats(tester);
+      final p = tester.renderObject<RenderParagraph>(find.text('Stress'));
+      final scale = p.textScaler.scale(14) / 14;
+      if (textScale == 1) {
+        // Shrunk a little at most: still readable.
+        atOne = scale;
+        expect(scale, greaterThanOrEqualTo(0.85));
+      } else {
+        // Larger text never makes the labels smaller. (Glyphs of the test
+        // font are much wider than real ones, so the longest word limits
+        // the size here.)
+        expect(scale, greaterThanOrEqualTo(atOne));
+      }
+      // The long name takes more lines than a short one, and nothing
+      // overflows.
+      expect(
+        tester.getSize(find.text(long)).height,
+        greaterThan(tester.getSize(find.text('Stress')).height),
+      );
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets('without tags there is no themes chart', (tester) async {
     await startStats(tester, notes: fixture());
     await openStats(tester);

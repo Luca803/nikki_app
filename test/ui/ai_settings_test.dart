@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 // Flutter's keyboard LockState clashes with ours.
 import 'package:material_ui/material_ui.dart' hide LockState;
@@ -381,6 +382,33 @@ void main() {
     await tester.pumpAndSettle();
     expect(tagField, findsOneWidget);
     expect(tagNames(app), ['Garden']);
+  });
+
+  testWidgets('the reason a name cannot be saved is shown whole at text '
+      'scale 2 on a 360dp phone', (tester) async {
+    await openSection(
+      tester,
+      FakeAi(),
+      prefs: const DisplayPrefs(language: AppLanguage.italian),
+      prepare: (s) async {
+        await s.organizer.update((o) => o.addPersonalTag(name: 'Orto'));
+      },
+    );
+    tester.view
+      ..physicalSize = const Size(1080, 2340)
+      ..devicePixelRatio = 3;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    await tapVisible(tester, find.text('I miei tag'));
+    await tapVisible(tester, find.text('Nuovo tag'));
+    await typeTag(tester, 'orto');
+    final error = find.text('Hai già un tag con questo nome.');
+    expect(
+      tester.renderObject<RenderParagraph>(error).didExceedMaxLines,
+      isFalse,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('the tags route is closed by locking', (tester) async {

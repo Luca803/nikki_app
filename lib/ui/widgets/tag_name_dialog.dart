@@ -84,7 +84,8 @@ class _TagNameDialogState extends State<_TagNameDialog> {
           labelText: l.tagName,
           counterText: '${_name.text.length}/$personalTagNameMaxLength',
           errorText: error,
-          errorMaxLines: 2,
+          // Room for the reason at large text sizes.
+          errorMaxLines: 8,
         ),
         // Keeps the keyboard up when the name cannot be saved.
         onEditingComplete: save,
