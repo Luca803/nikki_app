@@ -118,7 +118,9 @@ Application support directory:
 ```
 vault.json            format version, KDF params, salts, wrap(DEK,PK), wrap(DEK,RK), phrase wrap
 notes/<uuid>.nikki    encrypted note (header: magic, version, nonce; then ciphertext)
-organizer.nikki       encrypted favorites and albums (1.2; absent until the first change)
+organizer.nikki       encrypted favorites, albums (1.2) and tags (1.4); absent until the first change
+semantic.nikki        encrypted smart search index (1.4); local only, never backed up
+models/embeddinggemma2-q4/   model files and manifest.json (1.4); downloaded on request
 backup_state.json     map uuid -> sha256 of last uploaded ciphertext; last run info
 ```
 
@@ -133,6 +135,83 @@ empty organizer and is renamed at once to `organizer.nikki.bad`
 copy. Loading it never makes unlock fail. Each save drops the IDs of
 notes that no longer exist or were deleted; a note that is present but
 unreadable keeps its heart and albums.
+
+### Organizer version 2: tags (1.4)
+
+Version 2 of the organizer payload adds personal tags and the tags of each
+note:
+
+```json
+{
+  "version": 2,
+  "personalTags": [{"id": "<uuid>", "name": "Garden", "createdAt": "…"}],
+  "noteTags": {
+    "<note uuid>": {"auto": ["lavoro"], "added": ["<tag id>", "salute"], "removed": ["stress"]}
+  }
+}
+```
+
+- Theme tags have fixed ids (`lavoro`, `salute`, `famiglia`,
+  `crescita_personale`, `sonno`, `amicizia`, `amore`, `stress`); their
+  names come from the l10n files. Personal tags are identified by a UUID
+  and have a name: trimmed, 1–30 UTF-16 units, unique (ignoring case)
+  among the personal tags and the theme names of both languages.
+- The tags shown on a note are `(auto ∪ added) − removed`. Only the model
+  writes `auto` (at most 3 themes, none for notes under 5 words). Only the
+  user writes `added` and `removed`: removing an automatic tag puts it in
+  `removed`, so the model never brings it back; adding a tag takes it out
+  of `removed`. Deleting a personal tag removes its id everywhere; notes
+  are not touched.
+- Tags of notes that no longer exist are pruned with the same rule as
+  favorites and albums (the ids of unreadable notes are kept).
+- 1.4 reads versions 1 and 2 and always writes version 2. 1.2 and 1.3 do
+  not know version 2: they treat the file as unreadable and rename it to
+  `organizer.nikki.bad`, so favorites, albums and tags disappear in those
+  versions (the data stays in the renamed file and on the server). The
+  release notes say not to downgrade below 1.4 after using tags.
+
+### Semantic index (1.4)
+
+`semantic.nikki` holds what the model computed from the notes: the model
+id, the vector length and, per note, the SHA-256 of its title and text
+plus one vector per chunk (256 float32 values, L2-normalised: the first
+256 dimensions of the model's 768). Embeddings are treated like the text
+itself:
+
+- The file is `'NIKK' || 0x01 || seal(payload)` under the DEK with its own
+  associated data (`nikki-semantic:v1`), written atomically. The DEK is
+  asked for on every encode and decode, never cached.
+- It is never uploaded: the backup only sends `vault.json`, `notes/` and
+  `organizer.nikki`, and a test checks that `semantic.nikki` never enters
+  the upload set.
+- It is loaded after unlock and dropped from memory on lock. A file that
+  does not decrypt, or that was made by another model or vector length,
+  is deleted and rebuilt; it never affects unlock.
+- It is saved every 20 indexed notes during the first pass, and after
+  each change later.
+
+### Model files (1.4)
+
+The model is EmbeddingGemma 2 (text only, q4 ONNX, Apache-2.0):
+`model.onnx`, `model.onnx_data` and `tokenizer.json`, about 207 MB in all.
+The files are assets of the GitHub release `model-embeddinggemma2-q4-v1`
+of this repository (a pre-release, never "Latest", so its URLs outlive app
+releases). Their URLs, sizes and SHA-256 are compiled into the app
+(`lib/ai/model_spec.dart`).
+
+- **Download.** Only when the user turns the feature on (or taps Download
+  or Retry), only over https (every redirect is checked), optionally on
+  Wi-Fi only. Partial files are resumed with HTTP Range requests. Each
+  file is written to a temporary name and renamed only after its size and
+  SHA-256 match; a mismatch deletes it. Nothing personal is sent.
+- **Verification.** `manifest.json` is written last, after every file
+  matched, so its presence means a complete download. At each session
+  start the sizes and modification times are compared with the manifest;
+  any difference triggers a full re-hash, and a mismatch deletes the files
+  and shows the "damaged file" error, whose Retry downloads them again.
+- **Deleting** the model removes `models/…` and `semantic.nikki`; tags
+  stay. The model is never backed up: after a restore on a new phone it is
+  downloaded again and the index is rebuilt.
 
 Saving is atomic: write to a temp file, then rename. The editor autosaves
 with a debounce of 1 s and also saves on pop and on app pause.
@@ -166,8 +245,10 @@ successful connection (TOFU) and shown in settings.
 ```
 <base>/vault.json            format version + recovery-wrapped DEK only
 <base>/notes/<uuid>.nikki    same bytes as the local file
-<base>/organizer.nikki       same bytes as the local file (1.2)
+<base>/organizer.nikki       same bytes as the local file (1.2; tags from 1.4)
 ```
+
+`semantic.nikki` and `models/` are never uploaded.
 
 Version 1.1 lists only `notes/`, so it ignores `organizer.nikki`.
 
@@ -247,9 +328,10 @@ accent color). Navigation uses `go_router`.
 | `/albums` | Albums tab: grid with the Favorites tile, the albums and "New album" |
 | `/albums/favorites` | Favorite notes, newest first; selection removes hearts |
 | `/albums/:albumId` | Notes of an album; add notes, edit, delete; selection removes notes or hearts them |
-| `/stats` | Statistics tab: summary tiles (notes, words, words per note, days written, current and longest streak), heatmap of the last 12 months or an earlier year (tapping a day with notes opens the Diary at that day), notes per month, per weekday and per time of day, curiosities (longest note, first note, largest album, favorites); computed in memory, read-only |
+| `/stats` | Statistics tab: summary tiles (notes, words, words per note, days written, current and longest streak), heatmap of the last 12 months or an earlier year (tapping a day with notes opens the Diary at that day), notes per month, per weekday and per time of day, the eight most frequent tags (1.4, hidden when no note has tags), curiosities (longest note, first note, largest album, favorites); computed in memory, read-only |
 | `/note/:id` | Editor; `?album=<id>` puts a new note in that album |
-| `/settings` | Backup credentials and test, back up now and status, change PIN, show recovery phrase (PIN required), auto-lock delay, language, date format, export notes (PIN required), About |
+| `/settings` | Backup credentials and test, back up now and status, smart search and tags (switch, status, delete model and index), change PIN, show recovery phrase (PIN required), auto-lock delay, language, date format, export notes (PIN required), About |
+| `/settings/tags` | My tags: create, rename and delete personal tags (1.4) |
 
 ### Editor
 
@@ -292,6 +374,70 @@ left over by a crash is deleted at the next app start.
 The About screen shows the app version, the licence and the author line at
 the bottom.
 
+### Smart search and tags (1.4)
+
+Off by default. **Settings → Smart search and tags** has the switch; turning
+it on first shows a sheet explaining what it does, the download size
+(about 210 MB), that the text stays on the phone, and a "Wi-Fi only"
+choice. A status line follows the model: not downloaded (Download),
+downloading n%, checking the download, getting ready, indexing n of N
+(Pause), paused (Resume), ready, or an error with its reason (no Wi-Fi,
+download failed, damaged file, storage, model could not run) and Retry.
+"Delete model and index" asks first. "My tags" opens `/settings/tags`.
+
+- **Note cards** (Diary, albums, favorites, search) show up to 3 tag chips
+  under the preview, themes first, then personal tags by name, and "+n".
+- **Editor**: a row of tag chips; ✕ removes a tag, "+ Tags" opens a sheet
+  with checkboxes for the themes and personal tags and "New tag". A new
+  note can be tagged once it has been saved (it has text).
+- **Selection mode**: a "Tags" action opens the same sheet with tristate
+  checkboxes (a tag on some of the selected notes shows as mixed);
+  checking puts the tag on all of them, unchecking takes it off all.
+- **Search**: the keyword results come first, unchanged. With a query of at
+  least 2 characters, the model ready (or a partial index while indexing)
+  and 300 ms without typing, the query is embedded and compared with every
+  chunk vector (max similarity over a note's chunks). A "By meaning"
+  section lists up to 20 notes not among the keyword results, above a
+  minimum similarity, best first. The filters (favorites, album, year,
+  tag) apply to both lists; tag chips are single-select. Without the model
+  the section is simply absent, and "No notes match." appears only once
+  the "By meaning" answer is known.
+- **Automatic tags**: after per-theme mean-centering, a note's similarity
+  to each theme's label vector is compared with a per-theme threshold
+  (constants taken from the spike data); at most 3 themes, none for notes
+  under 5 words. `auto` is recomputed when the note's text or the model
+  changes; `added` and `removed` are never touched by the model.
+
+**Processing.** The ONNX Runtime session and the tokenizer live in a
+background isolate; the UI isolate never waits for inference. Note text is
+sent to the isolate only while unlocked, and the isolate keeps nothing
+after answering. Notes longer than the model's window are split into
+overlapping chunks (about 400 tokens, 50 of overlap). The first pass
+indexes the newest notes first and can be paused; progress is the number of
+live notes whose current hash is in the index, so it resumes where it
+stopped. After a save the note is embedded again 2 s after the last save,
+then its automatic tags are updated; a deleted note leaves the index.
+
+**Lock and unlock.** After the notes and the organizer are loaded, the
+model starts in the background; unlock never waits for it. Locking (also
+the auto-lock after the grace period) stops the model, kills the isolate,
+cancels any work in flight and drops the index and every note text from
+memory in the same turn as the vault lock. A download in progress is
+paused by the lock and resumed after the next unlock. Nothing runs while
+locked.
+
+**Failures and retry.** Any failure (model missing or damaged, runtime
+error, out of memory in the isolate) moves the status to an error and
+leaves the app as it is without the feature: keyword search and unlock
+keep working. The number of model failures in a row is stored (in secure
+storage, with the feature settings). While a session runs, the stored
+count is one more than the real one, as a marker; a clean stop takes the
+marker back. A crash that kills the process (a native crash or an
+out-of-memory kill) therefore still counts. After one failure the next
+unlock tries again; after two in a row the model is not loaded again until
+the user taps Retry, so a failing model cannot cause a crash loop. The
+count is reset when a batch of notes or a whole pass is indexed.
+
 ## 7. Code structure
 
 ```
@@ -300,6 +446,9 @@ lib/
   vault/     setup, unlock, PIN policy, change PIN, recovery; owns the DEK lifecycle
   notes/     Note model, encrypted file format, NoteRepository (local CRUD + index)
   backup/    BackupBackend, SftpBackend, BackupService, background job, restore
+  organizer/ favorites, albums and tags (1.2, tags 1.4): model, codec, encrypted store
+  stats/     diary statistics, computed in memory (1.3)
+  ai/        smart search and tags (1.4): model download and verification, embedder isolate, chunking, semantic index, auto tags, AiService
   ui/        router, theme, screens, editor (markdown styling controller, toolbar)
   app.dart, main.dart
 ```
@@ -343,3 +492,7 @@ A BIP39 wordlist is vendored or taken from a maintained package.
 - Application id `io.github.luca803.nikki`. The release is a signed APK.
   The keystore and its passwords stay out of the repository (`key.properties`
   is gitignored).
+- From 1.4 the APK ships only `arm64-v8a` native libraries (ONNX Runtime
+  adds about 11 MB). The model files are not in the APK: they are assets of
+  the separate pre-release `model-embeddinggemma2-q4-v1`, uploaded once and
+  kept across app releases, with the SHA-256 pinned in the app.

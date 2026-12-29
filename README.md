@@ -21,7 +21,8 @@ Nikki is not on Google Play. Install the APK from GitHub:
 3. Confirm the installation. Updates install the same way, over the
    existing app, and keep your notes.
 
-Requires Android 8.0 or later. Release APKs are signed with this
+Requires Android 8.0 or later on a 64-bit ARM phone (from 1.4 the APK
+contains only `arm64-v8a` native code). Release APKs are signed with this
 certificate (SHA-256):
 
 ```
@@ -66,8 +67,19 @@ this phone) or your recovery phrase can unlock. Details are under
   Statistics.
 - **Flexible search.** Finds notes containing every word typed, in any
   order, ignoring case and accents, and highlights the matches. Filter
-  chips narrow the results to favorites, an album or a year, with or
-  without text. Search runs in memory only.
+  chips narrow the results to favorites, an album, a year or a tag, with
+  or without text. Search runs in memory only.
+- **Smart search and theme tags (optional).** With smart search on, a
+  "By meaning" section below the word matches lists notes about the same
+  thing in other words ("argument" also finds "we quarrelled"). Notes
+  are tagged with eight themes (work, health, family, personal growth,
+  sleep, friendship, love, stress) automatically. Tags appear on the
+  notes and in the editor, where you can remove any tag or add others;
+  a tag you removed is never put back. You can also create your own tags
+  in Settings → My tags and add them to notes by hand, one at a time or
+  to a selection. A language model runs on the phone to do this; it is
+  off by default and needs a one-time download (see
+  [Smart search and privacy](#smart-search-and-privacy)).
 - **Favorites.** Tap the heart in a note, or long-press notes in a list to
   select several and heart them at once. The Favorites tile in Albums lists
   them.
@@ -79,9 +91,9 @@ this phone) or your recovery phrase can unlock. Details are under
 - **Statistics.** Notes, words, days written and writing streaks; a
   calendar heatmap of the last 12 months (or any earlier year) where
   tapping a day opens it in the Diary; notes per month, per weekday and
-  per time of day; and curiosities such as the longest and the first note
-  and the largest album. Computed on the phone when shown, never stored or
-  sent.
+  per time of day; the most frequent themes and tags; and curiosities such
+  as the longest and the first note and the largest album. Computed on the
+  phone when shown, never stored or sent.
 - **Reading view.** Switch the home screen from the day view to a
   continuous view of every note in full, oldest first, with a button to
   reverse the order.
@@ -104,12 +116,12 @@ this phone) or your recovery phrase can unlock. Details are under
   recent-apps preview is blank.
 - **Encrypted backup over SFTP.** Only changed notes are uploaded, after
   each change (also when the app is closed or the phone was offline) and
-  with "Back up now". Favorites and albums are backed up too, in one
+  with "Back up now". Favorites, albums and tags are backed up too, in one
   encrypted file. There is no periodic job: an idle phone makes no
   connections.
 - **Restore.** On a new phone, connect to the same server, enter the
-  recovery phrase and choose a new PIN. Notes, favorites and albums come
-  back.
+  recovery phrase and choose a new PIN. Notes, favorites, albums and tags
+  come back.
 - **Italian and English.** The app follows the phone's language (English
   for any other language) or the one chosen in Settings → Appearance; the
   change applies at once. Dates are written in the app's language.
@@ -118,6 +130,39 @@ this phone) or your recovery phrase can unlock. Details are under
 - **JSON export.** Settings > Export notes saves every note as a plaintext
   JSON file after a warning and your PIN (see Limitations).
 - Dark theme only.
+
+## Smart search and privacy
+
+Smart search and theme tags are off until you turn them on in
+**Settings → Smart search and tags**.
+
+- **One download, from this project.** Turning the feature on downloads
+  an on-device language model (EmbeddingGemma 2, about 210 MB, Apache-2.0)
+  from this project's own GitHub release. The download addresses and the
+  SHA-256 of every file are fixed in the app, and a file that does not
+  match is deleted. By default it waits for Wi-Fi. This download is the
+  only network request smart search makes, and it sends nothing about you
+  or your notes.
+- **Your text never leaves the phone.** The model runs on the phone, only
+  while the diary is unlocked. When the diary locks, it is stopped and
+  the decrypted text and the index are dropped from memory.
+- **The index stays on the phone.** What the model computes from your
+  notes is saved encrypted with the same key as the notes, in
+  `semantic.nikki`. It is never uploaded or backed up; after a restore it
+  is rebuilt on the new phone (once the model is downloaded there too).
+- **Tags travel in the backup.** Tags are kept with favorites and albums
+  in the encrypted `organizer.nikki`, so they are backed up and restored
+  like them.
+- **It can fail without harm.** If the model is missing, damaged or
+  cannot run on the phone, Nikki works exactly as without it: word search
+  and unlocking are never affected.
+- **Delete model and index** in Settings removes the model files and the
+  index; your notes and tags stay.
+
+Once you use tags, do not install Nikki 1.3 or older over 1.4. The older
+app cannot read the newer file of favorites, albums and tags: it sets the
+file aside (renamed on the phone, not deleted) and shows no favorites,
+albums or tags. Your notes are not affected.
 
 ## Security model
 
@@ -162,7 +207,9 @@ A summary of section 3 of [`docs/DESIGN.md`](docs/DESIGN.md).
   then doubling up to 1 hour. A correct PIN resets the counter.
 - While unlocked, the DEK and the decrypted notes live only in memory. They
   are dropped when the diary locks. Search runs in memory; no plaintext
-  index is written to disk.
+  index is written to disk. The smart search index (`semantic.nikki`) is
+  sealed with the DEK like a note, under its own associated data, and is
+  never uploaded.
 - Changing the PIN re-wraps the DEK only; notes are not re-encrypted.
 - The SFTP host key is pinned on the first successful connection (trust on
   first use): Test connection, Save or the first backup. Settings shows the
@@ -250,7 +297,7 @@ port, username, password and a folder; it creates the folder layout itself:
 ```
 <folder>/vault.json            recovery-wrapped data key, no note content
 <folder>/notes/<id>.nikki      one encrypted file per note
-<folder>/organizer.nikki       encrypted favorites and albums
+<folder>/organizer.nikki       encrypted favorites, albums and tags
 ```
 
 The folder is relative to the account's login directory unless it starts
@@ -331,7 +378,7 @@ You need the SFTP credentials and the 24-word recovery phrase.
    matter; a mistyped word is reported as such.
 4. Choose a new PIN.
 5. Nikki downloads every note, checks that each one decrypts, then the
-   favorites and albums, and opens the diary. Later backups upload only
+   favorites, albums and tags, and opens the diary. Later backups upload only
    what changes.
 
 Keep the app open until the download finishes; Back is disabled meanwhile.
