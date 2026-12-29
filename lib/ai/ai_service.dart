@@ -55,9 +55,16 @@ class AiPrefs {
   final bool enabled;
   final bool wifiOnly;
 
-  /// Model failures in a row. While a session runs, the stored value is one
-  /// more, so that a process that dies inside the model counts as a failure
-  /// at the next start.
+  /// Model failures in a row; the retry policy reads it (see [AiService]).
+  ///
+  /// It is persisted, not kept in memory only, so that the policy also holds
+  /// across process deaths (Ruling 10): while a session runs, the stored value
+  /// is one more than the real count (an attempt marker). A model that kills
+  /// the process (a native crash, an out-of-memory kill) leaves the marker
+  /// behind, so the next start counts it as a failure, and after two in a row
+  /// the model is not loaded again until Retry: no crash loop at start-up.
+  /// The marker is taken back on a clean lock, and the count is reset when a
+  /// batch of notes or a whole pass was indexed.
   final int failures;
 
   AiPrefs copyWith({bool? enabled, bool? wifiOnly, int? failures}) => AiPrefs(
@@ -129,6 +136,12 @@ class AiService {
   bool _unlocked = false;
   bool _paused = false;
 
+  /// A download is running ([_prepareModel]).
+  bool _downloading = false;
+
+  /// A lock cancelled a download; the next unlock resumes it.
+  bool _resumeDownload = false;
+
   /// Bumped by [onLocked], [disable] and failures: work started before is
   /// dropped.
   int _gen = 0;
@@ -191,6 +204,7 @@ class AiService {
       await _loadPrefs();
       _endSession();
       semanticStore.clear();
+      _resumeDownload = false;
       _prefs = _prefs.copyWith(enabled: false, failures: 0);
       _writePrefs();
       modelManager.cancel();
@@ -253,6 +267,12 @@ class AiService {
       }
       await modelManager.refresh();
       if (stale()) return;
+      if (_resumeDownload && modelManager.current.state != ModelState.ready) {
+        _resumeDownload = false;
+        await _prepareModel();
+        return;
+      }
+      _resumeDownload = false;
       if (modelManager.current.state != ModelState.ready ||
           _prefs.failures >= 2) {
         _emit(_idleStatus());
@@ -268,6 +288,11 @@ class AiService {
   /// caller locks the vault in the same turn.
   void onLocked() {
     _unlocked = false;
+    if (_downloading) {
+      // Nothing runs while locked; the partial file is kept.
+      _resumeDownload = true;
+      modelManager.cancel();
+    }
     final hadSession = _session != null;
     _endSession();
     semanticStore.clear();
@@ -365,7 +390,12 @@ class AiService {
     _emit(_idleStatus());
     await modelManager.refresh();
     if (modelManager.current.state != ModelState.ready) {
-      await modelManager.download(wifiOnly: _prefs.wifiOnly);
+      _downloading = true;
+      try {
+        await modelManager.download(wifiOnly: _prefs.wifiOnly);
+      } finally {
+        _downloading = false;
+      }
     }
     if (!_prefs.enabled) return;
     if (modelManager.current.state == ModelState.ready &&
@@ -468,7 +498,7 @@ class AiService {
       ..total = live.length
       ..indexed = live.length - pending.length;
     _emitCounts(session);
-    final batch = <String, Set<String>>{};
+    final batch = <String, _Tagged>{};
     try {
       for (final n in pending) {
         if (gen != _gen || _paused) break;
@@ -518,8 +548,9 @@ class AiService {
   }
 
   /// Embeds the current text of note [id] and puts it in the index; returns
-  /// its auto tags. Null if the note is gone or changed meanwhile.
-  Future<Set<String>?> _embedNote(_Session session, String id) async {
+  /// its auto tags with the hash they were computed from. Null if the note is
+  /// gone or changed meanwhile.
+  Future<_Tagged?> _embedNote(_Session session, String id) async {
     final note = notes.byId(id);
     if (note == null) return null;
     final hash = contentHashOf(note);
@@ -533,14 +564,17 @@ class AiService {
       return null;
     }
     await semanticStore.put(id, IndexedNote(contentHash: hash, chunks: chunks));
-    return {
-      for (final t in autoTags(
-        noteChunks: chunks,
-        labelVectors: session.labels!,
-        wordCount: _wordCount(text),
-      ))
-        t.id,
-    };
+    return (
+      hash: hash,
+      tags: {
+        for (final t in autoTags(
+          noteChunks: chunks,
+          labelVectors: session.labels!,
+          wordCount: _wordCount(text),
+        ))
+          t.id,
+      },
+    );
   }
 
   Future<void> _reembed(_Session session, String id) async {
@@ -566,21 +600,30 @@ class AiService {
 
   /// Writes the auto tags in [batch], then the index, and empties [batch].
   /// One organizer write and one backup notice per call.
-  Future<void> _save(_Session session, Map<String, Set<String>> batch) async {
+  ///
+  /// An entry whose hash is no longer the index's for that note is skipped:
+  /// the note was re-embedded meanwhile (an edit during the initial pass),
+  /// and its newer tags are already written or on their way.
+  Future<void> _save(_Session session, Map<String, _Tagged> batch) async {
     if (batch.isEmpty) return;
     final changes = Map.of(batch);
     batch.clear();
-    final current = organizer.current;
+    bool current(String id) =>
+        semanticStore.current?.notes[id]?.contentHash == changes[id]!.hash;
+    final tagsNow = organizer.current;
     final differ = {
-      for (final MapEntry(key: id, value: tags) in changes.entries)
-        if (!setEquals(current.noteTags[id]?.auto ?? const {}, tags)) id,
+      for (final MapEntry(key: id, value: entry) in changes.entries)
+        if (current(id) &&
+            !setEquals(tagsNow.noteTags[id]?.auto ?? const {}, entry.tags))
+          id,
     };
     if (differ.isNotEmpty) {
       try {
         await organizer.update((o) {
           var next = o;
           for (final id in differ) {
-            next = next.setAutoTags(id, changes[id]!);
+            // Checked again: updates run after the ones queued before.
+            if (current(id)) next = next.setAutoTags(id, changes[id]!.tags);
           }
           return next;
         });
@@ -589,7 +632,7 @@ class AiService {
         if (session.gen != _gen) return;
         // Not saved: indexed again next time, so the tags are recomputed.
         for (final id in differ) {
-          await semanticStore.remove(id);
+          if (current(id)) await semanticStore.remove(id);
         }
       }
     }
@@ -703,6 +746,9 @@ class _Session {
   int indexed = 0;
   int total = 0;
 }
+
+/// Auto tags of a note and the content hash they were computed from.
+typedef _Tagged = ({String hash, Set<String> tags});
 
 class _Stale implements Exception {
   const _Stale();

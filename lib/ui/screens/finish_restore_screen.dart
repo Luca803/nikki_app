@@ -95,7 +95,7 @@ class _FinishRestoreScreenState extends ConsumerState<FinishRestoreScreen> {
           // Or the next update would save over the file from an empty one.
           try {
             await s.organizer.load();
-            unawaited(s.ai.onUnlocked());
+            if (s.vault.isUnlocked) unawaited(s.ai.onUnlocked());
           } catch (_) {}
           rethrow;
         }
@@ -112,8 +112,9 @@ class _FinishRestoreScreenState extends ConsumerState<FinishRestoreScreen> {
       s.scheduler.notifyChanged();
       await s.notes.loadAll();
       await s.organizer.load();
-      // Indexes the restored notes (the index is never backed up).
-      unawaited(s.ai.onUnlocked());
+      // Indexes the restored notes (the index is never backed up). Not if
+      // an auto-lock came meanwhile: the next unlock does it.
+      if (s.vault.isUnlocked) unawaited(s.ai.onUnlocked());
     } on BackupException catch (e) {
       _fail(backupErrorMessage(l, e.kind, restoring: true));
       return;

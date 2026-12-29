@@ -411,10 +411,17 @@ final organizerProvider = StreamProvider<Organizer>((ref) async* {
 });
 
 /// Smart search status; re-emits on every change.
-final aiStatusProvider = StreamProvider<AiStatus>((ref) async* {
+final aiStatusProvider = StreamProvider<AiStatus>((ref) {
   final ai = ref.watch(appServicesProvider).ai;
-  yield ai.current;
-  yield* ai.status;
+  final out = StreamController<AiStatus>();
+  // Subscribed before reading current, so no change falls in between.
+  final sub = ai.status.listen(out.add);
+  out.add(ai.current);
+  ref.onDispose(() {
+    sub.cancel();
+    out.close();
+  });
+  return out.stream;
 });
 
 /// Note ids close in meaning to a query, best first; see

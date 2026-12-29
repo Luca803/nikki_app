@@ -24,14 +24,14 @@ final _modelFiles = <String, Uint8List>{
   'tokenizer.json': Uint8List.fromList(List.generate(32, (i) => i * 3 & 0xff)),
 };
 
-ModelSpec _spec(String id) => ModelSpec(
+ModelSpec _spec(String id, {String base = 'https://127.0.0.1'}) => ModelSpec(
   id: id,
   dims: _dims,
   files: [
     for (final MapEntry(key: name, value: bytes) in _modelFiles.entries)
       ModelFile(
         name: name,
-        url: 'https://127.0.0.1/$name',
+        url: '$base/$name',
         size: bytes.length,
         sha256: sha256.convert(bytes).toString(),
       ),
@@ -86,6 +86,9 @@ class _ThemeEmbedder implements Embedder {
 
   Completer<void> _stopped = Completer<void>();
 
+  /// A held document still returns its vectors after [stop].
+  bool finishAfterStop = false;
+
   Completer<void> hold(String key) {
     reached[key] = Completer<void>();
     return holds[key] = Completer<void>();
@@ -134,6 +137,11 @@ class _ThemeEmbedder implements Embedder {
       if (!text.contains(key)) continue;
       final r = reached[key]!;
       if (!r.isCompleted) r.complete();
+      if (finishAfterStop) {
+        // Like a native run that ends after the stop.
+        await gate.future;
+        continue;
+      }
       await Future.any([gate.future, _stopped.future]);
       _check();
     }
@@ -172,6 +180,59 @@ class _MemoryPrefs implements AiPrefsStore {
   Future<void> save(AiPrefs prefs) async {
     writes++;
     value = prefs;
+  }
+}
+
+/// Serves [_modelFiles]; the first request sends half of model.onnx and
+/// then nothing, until the client goes away.
+class _StallingServer {
+  _StallingServer._(this._server) {
+    _server.listen((r) => _handle(r).catchError((Object _) {}));
+  }
+
+  static Future<_StallingServer> start() async =>
+      _StallingServer._(await HttpServer.bind(InternetAddress.loopbackIPv4, 0));
+
+  final HttpServer _server;
+  final requests = <String>[];
+  final ranges = <String>[];
+  final stalled = Completer<void>();
+  final _release = Completer<void>();
+
+  String get base => 'http://127.0.0.1:${_server.port}';
+
+  Future<void> close() async {
+    if (!_release.isCompleted) _release.complete();
+    await _server.close(force: true);
+  }
+
+  Future<void> _handle(HttpRequest request) async {
+    final name = request.uri.pathSegments.last;
+    requests.add(name);
+    final range = request.headers.value(HttpHeaders.rangeHeader);
+    if (range != null) ranges.add(range);
+    final body = _modelFiles[name]!;
+    final response = request.response;
+    if (!stalled.isCompleted) {
+      response.bufferOutput = false;
+      response.contentLength = body.length;
+      response.add(body.sublist(0, body.length ~/ 2));
+      await response.flush();
+      stalled.complete();
+      await _release.future;
+      return;
+    }
+    var start = 0;
+    if (range != null) {
+      start = int.parse(RegExp(r'bytes=(\d+)-').firstMatch(range)!.group(1)!);
+      response.statusCode = HttpStatus.partialContent;
+      response.headers.set(
+        HttpHeaders.contentRangeHeader,
+        'bytes $start-${body.length - 1}/${body.length}',
+      );
+    }
+    response.add(body.sublist(start));
+    await response.close();
   }
 }
 
@@ -228,13 +289,17 @@ class _Env {
     bool installModel = true,
     int flushEvery = 20,
     Duration saveDebounce = const Duration(milliseconds: 20),
+    String? serverBase,
   }) async {
     this.embedder = embedder;
     store = SemanticStore(root: root, dek: () => _dek);
     manager = ModelManager(
       root: root,
-      spec: _spec(modelId),
+      spec: serverBase == null
+          ? _spec(modelId)
+          : _spec(modelId, base: serverBase),
       isOnWifi: () async => false,
+      allowLoopbackHttp: serverBase != null,
     );
     if (installModel) await _install(manager);
     return ai = AiService(
@@ -443,6 +508,108 @@ void main() {
     await env.ready();
     expect(e.docs, hasLength(3));
     expect((await env.savedIndex('test-model-v1')).notes, hasLength(3));
+  });
+
+  test('an edit during the initial pass keeps the newer tags', () async {
+    final x = await env.addNote(
+      'Giornata in ufficio piena di riunioni',
+      day: _day(3),
+    );
+    await env.addNote(
+      'Una nota qualsiasi scritta oggi pomeriggio',
+      day: _day(2),
+    );
+    await env.addNote('Altra nota qualsiasi scritta ieri sera', day: _day(1));
+    final e = _ThemeEmbedder();
+    final hold = e.hold('qualsiasi scritta oggi');
+    await env.service(e);
+    await env.unlock();
+    // X was embedded (lavoro), its tags still in the pass's unsaved batch.
+    await e.reached['qualsiasi scritta oggi']!.future;
+    final edited = x.copyWith(
+      body: 'Oggi sono andato dal medico per un controllo',
+    );
+    await env.notes.save(edited);
+    env.ai.onNoteSaved(edited);
+    // The re-embed is queued behind the held document.
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    hold.complete();
+    await env.ready();
+    await env.ai.idle();
+    expect(env.organizer.current.noteTags[x.id]!.auto, {'salute'});
+    expect(
+      (await env.savedIndex('test-model-v1')).notes[x.id]!.contentHash,
+      contentHashOf(edited),
+    );
+  });
+
+  test('a result that arrives after the lock is dropped', () async {
+    final first = await env.addNote(
+      'Prima nota scritta in ufficio oggi',
+      day: _day(2),
+    );
+    await env.addNote('Seconda nota con il medico stamattina', day: _day(1));
+    final e = _ThemeEmbedder()..finishAfterStop = true;
+    final hold = e.hold('Seconda');
+    await env.service(e, flushEvery: 1);
+    await env.unlock();
+    await e.reached['Seconda']!.future;
+    final backups = env.backups;
+    final saved = await File('${env.root.path}/semantic.nikki').readAsBytes();
+    env.lock();
+    hold.complete();
+    await env.ai.idle();
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    expect(env.store.current, isNull);
+    expect(env.ai.holdsNoteData, isFalse);
+    expect(env.backups, backups);
+    expect(await File('${env.root.path}/semantic.nikki').readAsBytes(), saved);
+    expect(env.prefs.value.failures, 0);
+    expect(env.ai.current.phase, isNot(AiPhase.error));
+    // Only the first note was saved; the second is embedded again.
+    e.holds.clear();
+    final before = e.docs.length;
+    await env.unlock();
+    await env.ready();
+    expect(e.docs.length - before, 1);
+    expect(env.visible(first.id), {'lavoro'});
+  });
+
+  test('lock cancels a download; the next unlock resumes it', () async {
+    final server = await _StallingServer.start();
+    addTearDown(server.close);
+    await env.addNote('Giornata in ufficio piena di riunioni', day: _day(1));
+    env.prefs.value = const AiPrefs(enabled: false, wifiOnly: true);
+    final e = _ThemeEmbedder();
+    await env.service(e, installModel: false, serverBase: server.base);
+    await env.unlock();
+    final enabling = env.ai.enable(wifiOnly: false);
+    await server.stalled.future;
+    await _until(
+      () => env.ai.current.phase == AiPhase.downloading,
+      reason: 'downloading',
+    );
+    final part = File('${env.manager.modelDir.path}/model.onnx.part');
+    await _until(
+      () => part.existsSync() && part.lengthSync() > 0,
+      reason: 'part',
+    );
+    env.lock();
+    await enabling;
+    expect(env.manager.current.state, isNot(ModelState.downloading));
+    expect(env.manager.current.state, isNot(ModelState.ready));
+    expect(part.existsSync(), isTrue);
+    final requests = server.requests.length;
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    expect(server.requests.length, requests);
+    expect(e.startCount, 0);
+
+    await env.unlock();
+    await env.ready();
+    expect(env.manager.current.state, ModelState.ready);
+    expect(server.requests.length, greaterThan(requests));
+    expect(server.ranges, contains(startsWith('bytes=')));
+    expect(env.visible(env.notes.notes.single.id), {'lavoro'});
   });
 
   test(
