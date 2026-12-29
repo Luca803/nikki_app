@@ -116,8 +116,21 @@ void main() {
     expect(o.visibleTags('n2'), {id, 'lavoro'});
     o = o.removeTag(['n1', 'n2'], 'lavoro');
     expect(o.visibleTags('n2'), {id});
-    expect(o.noteTags['n1']!.removed, {'lavoro'});
+    expect(o.noteTags['n1']!.removed, isEmpty);
     expect(o.noteTags['n2']!.removed, {'lavoro'});
+  });
+
+  test('removeTag leaves notes that do not show the theme untouched', () {
+    final o = Organizer.empty
+        .setAutoTags('auto', {'lavoro'})
+        .addTag(['added'], 'lavoro')
+        .addTag(['other'], 'amore')
+        .removeTag(['auto', 'added', 'other', 'none'], 'lavoro');
+    expect(o.noteTags.keys, unorderedEquals(['auto', 'added', 'other']));
+    expect(o.noteTags['auto']!.removed, {'lavoro'});
+    expect(o.noteTags['added']!.removed, {'lavoro'});
+    expect(o.noteTags['other']!.removed, isEmpty);
+    expect(o.noteTags['other']!.added, {'amore'});
   });
 
   test('addTag ignores an unknown key', () {

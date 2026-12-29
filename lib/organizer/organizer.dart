@@ -236,18 +236,19 @@ class Organizer {
     );
   }
 
-  /// A theme is remembered as removed, so the model cannot bring it back. A
-  /// personal tag is only taken off: the model never assigns it.
+  /// Changes only the notes that show the tag. There, a theme is remembered as
+  /// removed, so the model cannot bring it back; a personal tag is only taken
+  /// off, as the model never assigns it.
   Organizer removeTag(Iterable<String> noteIds, String tagKey) {
     final isTheme = ThemeTag.fromId(tagKey) != null;
-    return _mapTags(
-      noteIds,
-      (t) => NoteTags(
+    return _mapTags(noteIds, (t) {
+      if (!t.visible.contains(tagKey)) return t;
+      return NoteTags(
         auto: t.auto,
         added: t.added.difference({tagKey}),
         removed: isTheme ? {...t.removed, tagKey} : t.removed,
-      ),
-    );
+      );
+    });
   }
 
   /// Throws [ArgumentError] if the trimmed [name] is empty, too long or used by
