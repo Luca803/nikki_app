@@ -420,6 +420,48 @@ void main() {
     expect(card(porto), findsNothing);
   });
 
+  testWidgets('"No notes match." waits for the "By meaning" answer', (
+    tester,
+  ) async {
+    final ai = FakeAi();
+    await openSearch(tester, ai: ai);
+    final none = find.text('No notes match.');
+    await tester.enterText(searchField, 'zz');
+    await tester.pump();
+    // Neither during the pause in typing nor while the model works.
+    expect(none, findsNothing);
+    await tester.pump(debounce);
+    await tester.pumpAndSettle();
+    expect(ai.calls, hasLength(1));
+    expect(none, findsNothing);
+    ai.calls.single.answer.complete([]);
+    await tester.pumpAndSettle();
+    expect(none, findsOneWidget);
+
+    // A new query waits again, and its answer replaces the message.
+    await tester.enterText(searchField, 'zzz');
+    await tester.pump();
+    expect(none, findsNothing);
+    await tester.pump(debounce);
+    await tester.pumpAndSettle();
+    ai.calls.last.answer.complete([porto.id]);
+    await tester.pumpAndSettle();
+    expect(none, findsNothing);
+    expectCards([porto]);
+  });
+
+  testWidgets('without the model "No notes match." shows at once', (
+    tester,
+  ) async {
+    await openSearch(
+      tester,
+      ai: FakeAi(initial: const AiStatus(AiPhase.needsDownload)),
+    );
+    await tester.enterText(searchField, 'zz');
+    await tester.pump();
+    expect(find.text('No notes match.'), findsOneWidget);
+  });
+
   testWidgets('an older answer that arrives late is ignored', (tester) async {
     final ai = FakeAi();
     await openSearch(tester, ai: ai);

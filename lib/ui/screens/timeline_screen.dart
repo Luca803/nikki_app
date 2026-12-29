@@ -84,6 +84,9 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
   List<String> _meaningIds = const [];
   Timer? _meaningTimer;
 
+  /// Whether the answer for [_meaningKey] is still to come.
+  bool _meaningPending = false;
+
   /// Bumped with [_meaningKey]: older answers are dropped.
   int _meaningRequest = 0;
 
@@ -190,17 +193,26 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
     if (key == _meaningKey) return;
     _meaningKey = key;
     _meaningIds = const [];
+    _meaningPending = key != null;
     _meaningTimer?.cancel();
     final request = ++_meaningRequest;
     if (key == null) return;
     _meaningTimer = Timer(_meaningDebounce, () async {
-      final ids = await ref.read(semanticSearchProvider)(
-        key.query,
-        exclude: exclude,
-        passesFilters: allowed.contains,
-      );
+      var ids = const <String>[];
+      try {
+        ids = await ref.read(semanticSearchProvider)(
+          key.query,
+          exclude: exclude,
+          passesFilters: allowed.contains,
+        );
+      } catch (_) {
+        // As if nothing was close: the keyword results stand alone.
+      }
       if (!mounted || request != _meaningRequest) return;
-      setState(() => _meaningIds = ids);
+      setState(() {
+        _meaningIds = ids;
+        _meaningPending = false;
+      });
     });
   }
 
@@ -392,6 +404,8 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
   ) {
     final l = AppLocalizations.of(context);
     if (found.isEmpty && byMeaning.isEmpty) {
+      // Not "No notes match." yet: the model may still find some.
+      if (_meaningPending) return const SizedBox.shrink();
       return Center(
         child: Text(
           l.noNotesMatch,
