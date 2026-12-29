@@ -247,7 +247,7 @@ accent color). Navigation uses `go_router`.
 | `/albums` | Albums tab: grid with the Favorites tile, the albums and "New album" |
 | `/albums/favorites` | Favorite notes, newest first; selection removes hearts |
 | `/albums/:albumId` | Notes of an album; add notes, edit, delete; selection removes notes or hearts them |
-| `/stats` | Statistics tab: placeholder |
+| `/stats` | Statistics tab: summary tiles (notes, words, words per note, days written, current and longest streak), heatmap of the last 12 months or an earlier year (tapping a day with notes opens the Diary at that day), notes per month, per weekday and per time of day, curiosities (longest note, first note, largest album, favorites); computed in memory, read-only |
 | `/note/:id` | Editor; `?album=<id>` puts a new note in that album |
 | `/settings` | Backup credentials and test, back up now and status, change PIN, show recovery phrase (PIN required), auto-lock delay, language, date format, export notes (PIN required), About |
 

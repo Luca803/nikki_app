@@ -63,7 +63,7 @@ this phone) or your recovery phrase can unlock. Details are under
 - **Diary timeline.** Notes grouped by day, newest first, with a calendar
   to jump to any day. Several notes per day are fine, and a note's day can
   be changed. A bar at the bottom switches between Diary, Albums and
-  Statistics (coming later).
+  Statistics.
 - **Flexible search.** Finds notes containing every word typed, in any
   order, ignoring case and accents, and highlights the matches. Filter
   chips narrow the results to favorites, an album or a year, with or
@@ -76,6 +76,12 @@ this phone) or your recovery phrase can unlock. Details are under
   from a list; or select notes in the Diary and add them to an album. A
   note can be in several albums. Deleting an album or removing a heart
   never touches the notes.
+- **Statistics.** Notes, words, days written and writing streaks; a
+  calendar heatmap of the last 12 months (or any earlier year) where
+  tapping a day opens it in the Diary; notes per month, per weekday and
+  per time of day; and curiosities such as the longest and the first note
+  and the largest album. Computed on the phone when shown, never stored or
+  sent.
 - **Reading view.** Switch the home screen from the day view to a
   continuous view of every note in full, oldest first, with a button to
   reverse the order.
