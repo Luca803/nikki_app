@@ -161,4 +161,22 @@ void main() {
     // Still in the album, not back on the grid.
     expect(favoritesTile, findsNothing);
   });
+
+  testWidgets('Android back on Albums or Statistics returns to the diary', (
+    tester,
+  ) async {
+    await startUnlocked(tester);
+    for (final name in ['albums', 'stats']) {
+      await openTab(tester, name);
+      expect(timeline(), findsNothing, reason: name);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(timeline(), findsOneWidget, reason: name);
+      expect(
+        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+        0,
+        reason: name,
+      );
+    }
+  });
 }

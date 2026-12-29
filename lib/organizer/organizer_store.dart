@@ -27,7 +27,7 @@ class OrganizerStore {
   /// Supplies the current DEK; invoked on every encode/decode, never cached.
   final Uint8List Function() dek;
 
-  /// Ids of the notes that exist and are not deleted.
+  /// Ids of the notes that exist and are not deleted, readable or not.
   final Set<String> Function() liveNoteIds;
 
   Organizer _current = Organizer.empty;

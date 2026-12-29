@@ -72,18 +72,28 @@ class _FinishRestoreScreenState extends ConsumerState<FinishRestoreScreen> {
         if (!await s.backup.checkRemoteVault(backend)) {
           throw const BackupException(BackupErrorKind.notFound, 'no vault');
         }
-        await s.backup.restoreNotes(
-          backend,
-          () => s.vault.dek,
-          onProgress: (done, total) {
-            if (mounted) {
-              setState(() {
-                _done = done;
-                _total = total;
-              });
-            }
-          },
-        );
+        // So that no queued update overwrites the restored organizer.
+        s.organizer.clear();
+        try {
+          await s.backup.restoreNotes(
+            backend,
+            () => s.vault.dek,
+            onProgress: (done, total) {
+              if (mounted) {
+                setState(() {
+                  _done = done;
+                  _total = total;
+                });
+              }
+            },
+          );
+        } catch (_) {
+          // Or the next update would save over the file from an empty one.
+          try {
+            await s.organizer.load();
+          } catch (_) {}
+          rethrow;
+        }
       } finally {
         await backend.close();
       }

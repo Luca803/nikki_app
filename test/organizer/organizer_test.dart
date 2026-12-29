@@ -154,4 +154,22 @@ void main() {
     final back = Organizer.fromJson(jsonDecode(first) as Map);
     expect(jsonEncode(back.toJson()), first);
   });
+
+  test('addAlbum and updateAlbum turn an out-of-range color into 0', () {
+    for (final color in [-1, albumColorCount]) {
+      final added = Organizer.empty.addAlbum(
+        name: 'Viaggi',
+        emoji: '🌊',
+        color: color,
+      );
+      expect(added.albums.single.color, 0, reason: 'add $color');
+      final updated = two().updateAlbum(two().albums.first.id, color: 2);
+      final id = updated.albums.first.id;
+      expect(
+        updated.updateAlbum(id, color: color).albums.first.color,
+        0,
+        reason: 'update $color',
+      );
+    }
+  });
 }

@@ -24,7 +24,7 @@ class Album {
       id: _as<String>(map['id']),
       name: _as<String>(map['name']),
       emoji: _as<String>(map['emoji']),
-      color: color >= 0 && color < albumColorCount ? color : 0,
+      color: _checkColor(color),
       noteIds: _idSet(map['noteIds']),
       createdAt: _instant(map['createdAt']),
     );
@@ -134,7 +134,7 @@ class Organizer {
         id: const Uuid().v4(),
         name: _checkName(name),
         emoji: emoji,
-        color: color,
+        color: _checkColor(color),
         noteIds: const {},
         createdAt: (now ?? DateTime.now()).toUtc(),
       ),
@@ -146,7 +146,11 @@ class Organizer {
     final checked = name == null ? null : _checkName(name);
     return _mapAlbum(
       id,
-      (a) => a.copyWith(name: checked, emoji: emoji, color: color),
+      (a) => a.copyWith(
+        name: checked,
+        emoji: emoji,
+        color: color == null ? null : _checkColor(color),
+      ),
     );
   }
 
@@ -206,6 +210,9 @@ List<Album> _sorted(Iterable<Album> albums) => albums.toList()
     final byDate = a.createdAt.compareTo(b.createdAt);
     return byDate != 0 ? byDate : a.id.compareTo(b.id);
   });
+
+/// [color] if it indexes the palette, else 0.
+int _checkColor(int color) => color >= 0 && color < albumColorCount ? color : 0;
 
 String _checkName(String name) {
   final trimmed = name.trim();

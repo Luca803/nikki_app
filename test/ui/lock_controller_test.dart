@@ -183,4 +183,51 @@ void main() {
     expect(base.organizer.current, same(Organizer.empty));
     expect(await File(path).exists(), isFalse);
   });
+
+  test('markUnlocked succeeds when loading the organizer throws an '
+      'unexpected error, leaving the file alone', () async {
+    late OrganizerStore store;
+    await setUpWith(
+      (s) => s.notes,
+      organizer: (s) => store = OrganizerStore(
+        root: s.root,
+        dek: () => throw UnsupportedError('unexpected'),
+        liveNoteIds: () => {},
+      ),
+    );
+    final file = File('${root.path}/${OrganizerStore.fileName}');
+    await file.writeAsString('untouched');
+    await container.read(lockProvider.notifier).markUnlocked();
+    expect(container.read(lockProvider), LockState.unlocked);
+    expect(base.notes.notes, hasLength(20));
+    expect(store.current, same(Organizer.empty));
+    expect(await file.readAsString(), 'untouched');
+    expect(
+      await File('${root.path}/${OrganizerStore.badFileName}').exists(),
+      isFalse,
+    );
+  });
+
+  test('an unrelated update keeps the ids of unreadable notes', () async {
+    await setUpWith((s) => s.notes);
+    await base.notes.loadAll();
+    final [broken, other, ...] = [for (final n in base.notes.notes) n.id];
+    await base.organizer.update(
+      (o) => o
+          .setFavorite([broken], true)
+          .addAlbum(name: 'Trips', emoji: '🌊', color: 0),
+    );
+    final album = base.organizer.current.albums.single.id;
+    await base.organizer.update((o) => o.addToAlbum(album, [broken]));
+    base.notes.clear();
+    base.organizer.clear();
+    await File('${root.path}/notes/$broken.nikki').writeAsString('garbage');
+
+    await container.read(lockProvider.notifier).markUnlocked();
+    expect(base.notes.unreadableIds, [broken]);
+    await base.organizer.update((o) => o.setFavorite([other], true));
+
+    expect(base.organizer.current.favorites, {broken, other});
+    expect(base.organizer.current.albums.single.noteIds, {broken});
+  });
 }

@@ -159,7 +159,11 @@ class AppServices {
   ) => OrganizerStore(
     root: root,
     dek: () => vault.dek,
-    liveNoteIds: () => {for (final n in notes.notes) n.id},
+    // An unreadable note is still there: keep its heart and albums.
+    liveNoteIds: () => {
+      ...notes.notes.map((n) => n.id),
+      ...notes.unreadableIds,
+    },
   );
 
   final Directory root;
@@ -226,7 +230,12 @@ class LockController extends Notifier<LockState> {
     bool stale() => generation != _generation || !s.vault.isUnlocked;
     try {
       await s.notes.loadAll();
-      await s.organizer.load();
+      try {
+        await s.organizer.load();
+      } catch (_) {
+        // Never fails the unlock. The file is left as it is.
+        s.organizer.clear();
+      }
     } catch (_) {
       if (!stale()) rethrow;
     }

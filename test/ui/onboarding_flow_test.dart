@@ -4,12 +4,14 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 // Flutter's keyboard LockState clashes with ours.
 import 'package:material_ui/material_ui.dart' hide LockState;
+import 'package:nikki/backup/backup_backend.dart';
 import 'package:nikki/backup/backup_service.dart';
 import 'package:nikki/backup/sftp_config.dart';
 import 'package:nikki/notes/note.dart';
 import 'package:nikki/notes/note_repository.dart';
 import 'package:nikki/organizer/organizer.dart';
 import 'package:nikki/organizer/organizer_codec.dart';
+import 'package:nikki/organizer/organizer_store.dart';
 import 'package:nikki/ui/services.dart';
 import 'package:nikki/vault/secret_store.dart';
 import 'package:nikki/vault/vault_service.dart';
@@ -82,6 +84,37 @@ Future<void> systemBack(WidgetTester tester) async {
   await tester.binding.handlePopRoute();
   await tester.pumpAndSettle();
 }
+
+/// Logs each [clear].
+class _LoggingStore extends OrganizerStore {
+  _LoggingStore(AppServices s, this.log)
+    : super(
+        root: s.root,
+        dek: () => s.vault.dek,
+        liveNoteIds: () => {for (final n in s.notes.notes) n.id},
+      );
+
+  final List<String> log;
+
+  @override
+  void clear() {
+    log.add('clear');
+    super.clear();
+  }
+}
+
+AppServices _withOrganizer(AppServices s, OrganizerStore organizer) =>
+    AppServices(
+      root: s.root,
+      secrets: s.secrets,
+      vault: s.vault,
+      notes: s.notes,
+      organizer: organizer,
+      backup: s.backup,
+      scheduler: s.scheduler,
+      sftp: s.sftp,
+      connectBackend: s.connectBackend,
+    );
 
 void main() {
   testWidgets('fresh install shows welcome; create diary -> pin x2 -> '
@@ -338,8 +371,10 @@ void main() {
       MemoryBackend backend, {
       Future<void> Function()? onChangeQueued,
       String? albumName,
+      AppServices Function(AppServices)? wrapServices,
     }) => startApp(
       tester,
+      wrapServices: wrapServices,
       openBackend: () async => backend,
       onChangeQueued: onChangeQueued,
       prepare: (s) async {
@@ -408,6 +443,61 @@ void main() {
       final shown = app.container.read(organizerProvider).value;
       expect(shown?.albums.map((a) => a.name), ['Trips']);
       cancelQueuedBackup(app);
+    });
+
+    testWidgets('forgets the organizer before downloading, so no stale '
+        'update can overwrite the restored one', (tester) async {
+      final backend = MemoryBackend();
+      final log = <String>[];
+      backend.onGet = (path) async {
+        if (path.startsWith('notes/')) log.add('download');
+      };
+      final app = await startInterrupted(
+        tester,
+        backend,
+        wrapServices: (s) => _withOrganizer(s, _LoggingStore(s, log)),
+      );
+      await enterPin(tester, '111111');
+      await pumpUntilFound(tester, find.text('Finish restoring'));
+      await tester.pumpAndSettle();
+      log.clear();
+
+      await tester.tap(find.text('Finish restoring'));
+      await pumpUntilFound(tester, find.text('First'));
+      expect(log.first, 'clear');
+      expect(log, contains('download'));
+      cancelQueuedBackup(app);
+    });
+
+    testWidgets('that fails again keeps the organizer of this phone', (
+      tester,
+    ) async {
+      final backend = MemoryBackend();
+      final app = await startInterrupted(tester, backend);
+      await tester.runAsync(() async {
+        await app.services.vault.unlock('111111');
+        await app.services.organizer.update(
+          (o) => o.addAlbum(name: 'Local', emoji: '🌊', color: 0),
+        );
+        app.services.organizer.clear();
+        app.services.vault.lock();
+      });
+      backend.onGet = (path) async {
+        if (path.startsWith('notes/')) {
+          throw const BackupException(BackupErrorKind.network, 'offline');
+        }
+      };
+      await enterPin(tester, '111111');
+      await pumpUntilFound(tester, find.text('Finish restoring'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Finish restoring'));
+      await settleIo(tester, rounds: 40);
+      await tester.pumpAndSettle();
+      expect(find.text('Finish restoring'), findsOneWidget);
+      expect(app.services.organizer.current.albums.map((a) => a.name), [
+        'Local',
+      ]);
     });
 
     testWidgets('can be postponed and finished from Settings', (tester) async {

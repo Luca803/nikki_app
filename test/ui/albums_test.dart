@@ -572,4 +572,32 @@ void main() {
       expect(contrast, greaterThanOrEqualTo(4.5), reason: '$c');
     }
   });
+
+  testWidgets('locking inside an album does not navigate to the grid', (
+    tester,
+  ) async {
+    final app = await startWithAlbums(tester, albums: ['Travels']);
+    await openAlbum(tester, app, 'Travels');
+    final router = GoRouter.of(tester.element(find.text('🌊 Travels')));
+    final visited = <String>[];
+    router.routeInformationProvider.addListener(
+      () => visited.add(router.routeInformationProvider.value.uri.path),
+    );
+    app.container.read(lockProvider.notifier).lock();
+    await tester.pumpAndSettle();
+    expect(visited, isNot(contains('/albums')));
+    expect(find.text('Enter your PIN'), findsOneWidget);
+  });
+
+  testWidgets('Add notes with nothing to add closes without writing', (
+    tester,
+  ) async {
+    final app = await startWithAlbums(tester, albums: ['Travels']);
+    final updatedAt = app.services.organizer.current.updatedAt;
+    await openAlbum(tester, app, 'Travels');
+    await openMenuItem(tester, 'Add notes');
+    await tapAndSave(tester, find.text('All notes'));
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(app.services.organizer.current.updatedAt, updatedAt);
+  });
 }

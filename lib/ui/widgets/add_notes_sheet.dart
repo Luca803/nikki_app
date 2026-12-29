@@ -45,6 +45,11 @@ class _AddNotesSheetState extends ConsumerState<AddNotesSheet> {
   final Set<String> _chosen = {};
 
   Future<void> _add(List<String> ids) async {
+    // Nothing to add: no write, no backup.
+    if (ids.isEmpty) {
+      Navigator.of(context).pop();
+      return;
+    }
     final added = await updateOrganizer(
       context,
       ref.read(appServicesProvider),

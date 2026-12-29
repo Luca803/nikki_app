@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
+// Flutter's keyboard LockState clashes with ours.
+import 'package:material_ui/material_ui.dart' hide LockState;
 
 import '../../l10n/app_localizations.dart';
 import '../../notes/grouping.dart';
@@ -88,10 +89,12 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen> with NoteSelection {
     final organizer = ref.watch(organizerProvider).value;
     final album = organizer?.albumById(widget.albumId);
     if (album == null) {
-      // Not while the organizer is still loading.
+      // Not while the organizer is still loading, nor when locking emptied it.
       if (organizer != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) context.go('/albums');
+          if (mounted && ref.read(lockProvider) == LockState.unlocked) {
+            context.go('/albums');
+          }
         });
       }
       return const Scaffold();

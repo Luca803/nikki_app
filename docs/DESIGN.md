@@ -130,7 +130,9 @@ sealed with the DEK but with its own associated data
 and cleared on lock. A file that does not decrypt or parse loads as an
 empty organizer and is renamed at once to `organizer.nikki.bad`
 (overwriting an older one), so it is never uploaded over a good remote
-copy. Loading it never makes unlock fail.
+copy. Loading it never makes unlock fail. Each save drops the IDs of
+notes that no longer exist or were deleted; a note that is present but
+unreadable keeps its heart and albums.
 
 Saving is atomic: write to a temp file, then rename. The editor autosaves
 with a debounce of 1 s and also saves on pop and on app pause.
