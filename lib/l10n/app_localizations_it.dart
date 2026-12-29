@@ -718,6 +718,7 @@ class AppLocalizationsIt extends AppLocalizations {
       locale: localeName,
       other: 'Hai scritto in $count giorni negli ultimi 12 mesi',
       one: 'Hai scritto in 1 giorno negli ultimi 12 mesi',
+      zero: 'Nessun giorno di scrittura negli ultimi 12 mesi',
     );
     return '$_temp0';
   }
@@ -729,6 +730,7 @@ class AppLocalizationsIt extends AppLocalizations {
       locale: localeName,
       other: 'Hai scritto in $count giorni nel $year',
       one: 'Hai scritto in 1 giorno nel $year',
+      zero: 'Nessun giorno di scrittura nel $year',
     );
     return '$_temp0';
   }
@@ -782,4 +784,10 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get largestAlbum => 'Album più grande';
+
+  @override
+  String get heatmapLess => 'Meno';
+
+  @override
+  String get heatmapMore => 'Più';
 }

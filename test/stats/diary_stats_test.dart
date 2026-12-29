@@ -154,7 +154,9 @@ void main() {
     });
 
     test('across the daylight saving changes', () {
-      // Europe and the US change clocks on these dates in 2026.
+      // Europe and the US change clocks on these dates in 2026. This only
+      // catches 24-hour Duration arithmetic when the tests run in a time
+      // zone with DST (e.g. TZ=Europe/Rome); in UTC it always passes.
       final spring = computeStats(
         days([
           DateTime(2026, 3, 7),

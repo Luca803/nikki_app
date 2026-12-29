@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -25,6 +27,41 @@ class StatsScreen extends ConsumerStatefulWidget {
 }
 
 class _StatsScreenState extends ConsumerState<StatsScreen> {
+  // Rebuild at midnight and on resume, so "today" is never stale.
+  Timer? _midnight;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _refresh);
+    _scheduleMidnight();
+  }
+
+  @override
+  void dispose() {
+    _midnight?.cancel();
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  void _scheduleMidnight() {
+    _midnight?.cancel();
+    final now = ref.read(clockProvider)();
+    final next = DateTime(now.year, now.month, now.day + 1);
+    // A second late, so the clock is surely past midnight.
+    _midnight = Timer(
+      next.difference(now) + const Duration(seconds: 1),
+      _refresh,
+    );
+  }
+
+  void _refresh() {
+    if (!mounted) return;
+    setState(() {});
+    _scheduleMidnight();
+  }
+
   /// The year shown by the heatmap and the month chart; null for this year.
   int? _year;
 
@@ -57,7 +94,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     final l = AppLocalizations.of(context);
     final notes = ref.watch(notesProvider).value ?? const <Note>[];
     final organizer = ref.watch(organizerProvider).value;
-    final now = DateTime.now();
+    final now = ref.watch(clockProvider)();
     final today = DateTime(now.year, now.month, now.day);
     final stats = _compute(notes, organizer, today);
     return Scaffold(
@@ -183,6 +220,8 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                 range: range,
                 notesPerDay: stats.notesPerDay,
                 onDayTap: _openDay,
+                lessLabel: l.heatmapLess,
+                moreLabel: l.heatmapMore,
                 scrollToEnd: year == today.year,
                 locale: locale,
               ),
@@ -378,11 +417,17 @@ class _SummaryTile extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                value,
-                style: theme.headlineSmall?.copyWith(
-                  color: NikkiColors.text,
-                  fontWeight: FontWeight.w600,
+              // Shrinks rather than breaking a long number.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  value,
+                  maxLines: 1,
+                  style: theme.headlineSmall?.copyWith(
+                    color: NikkiColors.text,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
               const SizedBox(height: 4),

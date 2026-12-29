@@ -348,7 +348,7 @@
     }
   },
   "heatmapTitle": "Activity",
-  "heatmapSummaryRecent": "{count, plural, =1{1 day written in the last 12 months} other{{count} days written in the last 12 months}}",
+  "heatmapSummaryRecent": "{count, plural, =0{No days written in the last 12 months} =1{1 day written in the last 12 months} other{{count} days written in the last 12 months}}",
   "@heatmapSummaryRecent": {
     "placeholders": {
       "count": {
@@ -356,7 +356,7 @@
       }
     }
   },
-  "heatmapSummaryYear": "{count, plural, =1{1 day written in {year}} other{{count} days written in {year}}}",
+  "heatmapSummaryYear": "{count, plural, =0{No days written in {year}} =1{1 day written in {year}} other{{count} days written in {year}}}",
   "@heatmapSummaryYear": {
     "placeholders": {
       "count": {
@@ -387,5 +387,7 @@
     }
   },
   "firstNote": "First note",
-  "largestAlbum": "Largest album"
+  "largestAlbum": "Largest album",
+  "heatmapLess": "Less",
+  "heatmapMore": "More"
 }

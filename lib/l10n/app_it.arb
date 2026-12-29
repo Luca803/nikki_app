@@ -202,8 +202,8 @@
   "statLongestStreak": "Serie più lunga",
   "dayCount": "{count, plural, =1{1 giorno} other{{count} giorni}}",
   "heatmapTitle": "Attività",
-  "heatmapSummaryRecent": "{count, plural, =1{Hai scritto in 1 giorno negli ultimi 12 mesi} other{Hai scritto in {count} giorni negli ultimi 12 mesi}}",
-  "heatmapSummaryYear": "{count, plural, =1{Hai scritto in 1 giorno nel {year}} other{Hai scritto in {count} giorni nel {year}}}",
+  "heatmapSummaryRecent": "{count, plural, =0{Nessun giorno di scrittura negli ultimi 12 mesi} =1{Hai scritto in 1 giorno negli ultimi 12 mesi} other{Hai scritto in {count} giorni negli ultimi 12 mesi}}",
+  "heatmapSummaryYear": "{count, plural, =0{Nessun giorno di scrittura nel {year}} =1{Hai scritto in 1 giorno nel {year}} other{Hai scritto in {count} giorni nel {year}}}",
   "previousYear": "Anno precedente",
   "nextYear": "Anno successivo",
   "notesPerMonth": "Note per mese",
@@ -217,5 +217,7 @@
   "longestNote": "Nota più lunga",
   "wordCount": "{count, plural, =1{1 parola} other{{count} parole}}",
   "firstNote": "Prima nota",
-  "largestAlbum": "Album più grande"
+  "largestAlbum": "Album più grande",
+  "heatmapLess": "Meno",
+  "heatmapMore": "Più"
 }

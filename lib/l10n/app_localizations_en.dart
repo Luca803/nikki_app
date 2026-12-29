@@ -704,6 +704,7 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other: '$count days written in the last 12 months',
       one: '1 day written in the last 12 months',
+      zero: 'No days written in the last 12 months',
     );
     return '$_temp0';
   }
@@ -715,6 +716,7 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other: '$count days written in $year',
       one: '1 day written in $year',
+      zero: 'No days written in $year',
     );
     return '$_temp0';
   }
@@ -768,4 +770,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get largestAlbum => 'Largest album';
+
+  @override
+  String get heatmapLess => 'Less';
+
+  @override
+  String get heatmapMore => 'More';
 }

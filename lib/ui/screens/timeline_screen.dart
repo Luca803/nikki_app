@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -63,16 +65,20 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
   }
 
   /// After the next frame (when this tab is shown), consumes a
-  /// [diaryJumpProvider] request: leaves search and scrolls to the day.
-  /// The reading view has no day list, so there the request only clears.
+  /// [diaryJumpProvider] request: switches from the reading view to the day
+  /// view (the reading view has no day list), leaves search and scrolls to
+  /// the day.
   void _handleJumpRequest() {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       final day = ref.read(diaryJumpProvider);
       if (day == null) return;
       ref.read(diaryJumpProvider.notifier).clear();
-      if (_searching) {
-        _closeSearch();
+      final reading =
+          ref.read(displayPrefsProvider).homeView == HomeView.reading;
+      if (reading || _searching) {
+        if (reading) unawaited(_setHomeView(HomeView.days));
+        if (_searching) _closeSearch();
         await WidgetsBinding.instance.endOfFrame;
         if (!mounted) return;
       }

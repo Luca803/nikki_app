@@ -112,10 +112,16 @@ class HorizontalBarChart extends StatelessWidget {
                 children: [
                   Expanded(
                     flex: 3,
-                    child: Text(
-                      labels[i],
-                      style: theme.bodyMedium?.copyWith(
-                        color: NikkiColors.textDim,
+                    // Shrinks rather than breaking a word at large text.
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        labels[i],
+                        maxLines: 1,
+                        style: theme.bodyMedium?.copyWith(
+                          color: NikkiColors.textDim,
+                        ),
                       ),
                     ),
                   ),

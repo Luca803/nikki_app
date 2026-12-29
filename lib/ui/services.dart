@@ -349,3 +349,6 @@ class DiaryJumpController extends Notifier<DateTime?> {
 final diaryJumpProvider = NotifierProvider<DiaryJumpController, DateTime?>(
   DiaryJumpController.new,
 );
+
+/// The current time. Overridden in tests with a fixed clock.
+final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);

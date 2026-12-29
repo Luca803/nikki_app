@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 // Flutter's keyboard LockState clashes with ours.
@@ -6,17 +7,34 @@ import 'package:nikki/notes/note.dart';
 import 'package:nikki/ui/preferences.dart';
 import 'package:nikki/ui/screens/favorites_screen.dart';
 import 'package:nikki/ui/screens/note_editor_screen.dart';
+import 'package:nikki/ui/services.dart';
 import 'package:nikki/ui/theme.dart';
+import 'package:nikki/ui/widgets/stats/heatmap.dart';
+import 'package:nikki/ui/screens/album_screen.dart';
 
 import 'flow_helpers.dart';
 
 Note noteAt(DateTime local, {String title = '', String body = ''}) =>
     Note.create(now: local).copyWith(title: title, body: body);
 
-DateTime get today {
-  final now = DateTime.now();
-  return DateTime(now.year, now.month, now.day);
-}
+/// The fixed clock every test runs on (a Monday); tests may move it.
+DateTime clockNow = DateTime(2026, 6, 15, 12);
+
+DateTime get today => DateTime(clockNow.year, clockNow.month, clockNow.day);
+
+/// [startUnlocked] with the app clock on [clockNow].
+Future<TestApp> startStats(
+  WidgetTester tester, {
+  List<Note> notes = const [],
+  DisplayPrefs prefs = englishPrefs,
+  Future<void> Function(AppServices services)? prepare,
+}) => startUnlocked(
+  tester,
+  notes: notes,
+  prefs: prefs,
+  prepare: prepare,
+  overrides: [clockProvider.overrideWithValue(() => clockNow)],
+);
 
 DateTime daysAgo(int n) => DateTime(today.year, today.month, today.day - n);
 
@@ -52,9 +70,10 @@ List<Note> fixture() => [
 
 void main() {
   setUpAll(initializeDateFormatting);
+  setUp(() => clockNow = DateTime(2026, 6, 15, 12));
 
   testWidgets('summary tiles show the numbers of the diary', (tester) async {
-    await startUnlocked(tester, notes: fixture());
+    await startStats(tester, notes: fixture());
     await openStats(tester);
     expect(statsScreen, findsOneWidget);
     expect(tileValue('stat-notes', '3'), findsOneWidget);
@@ -67,7 +86,7 @@ void main() {
   });
 
   testWidgets('an empty diary shows the empty state', (tester) async {
-    await startUnlocked(tester);
+    await startStats(tester);
     await openStats(tester);
     expect(
       find.text(
@@ -80,7 +99,7 @@ void main() {
 
   testWidgets('the heatmap has a summary for screen readers', (tester) async {
     final handle = tester.ensureSemantics();
-    await startUnlocked(tester, notes: fixture());
+    await startStats(tester, notes: fixture());
     await openStats(tester);
     expect(
       find.bySemanticsLabel('3 days written in the last 12 months'),
@@ -92,7 +111,7 @@ void main() {
   testWidgets('tapping a heatmap day opens the diary at that day', (
     tester,
   ) async {
-    await startUnlocked(
+    await startStats(
       tester,
       notes: [
         for (var i = 0; i < 30; i++)
@@ -123,7 +142,7 @@ void main() {
 
   testWidgets('the year switcher shows an earlier year', (tester) async {
     final lastYear = today.year - 1;
-    await startUnlocked(
+    await startStats(
       tester,
       notes: [
         ...fixture(),
@@ -146,7 +165,7 @@ void main() {
     tester,
   ) async {
     final notes = fixture();
-    await startUnlocked(tester, notes: notes);
+    await startStats(tester, notes: notes);
     await openStats(tester);
     final row = find.byKey(const ValueKey('curiosity-longest'));
     expect(
@@ -164,7 +183,7 @@ void main() {
 
   testWidgets('the favorites row opens Favorites', (tester) async {
     final notes = fixture();
-    await startUnlocked(
+    await startStats(
       tester,
       notes: notes,
       prepare: (s) async {
@@ -189,7 +208,7 @@ void main() {
   });
 
   testWidgets('Italian strings render', (tester) async {
-    await startUnlocked(
+    await startStats(
       tester,
       notes: fixture(),
       prefs: const DisplayPrefs(language: AppLanguage.italian),
@@ -210,7 +229,7 @@ void main() {
   });
 
   testWidgets('texts contrast at least 4.5:1 with their card', (tester) async {
-    await startUnlocked(tester, notes: fixture());
+    await startStats(tester, notes: fixture());
     await openStats(tester);
     for (final text in ['Notes per month', 'Words per note', '9', 'Morning']) {
       expect(
@@ -224,20 +243,185 @@ void main() {
     }
   });
 
-  testWidgets('no overflow on a 360dp phone at text scale 2', (tester) async {
-    await startUnlocked(tester, notes: fixture());
-    tester.view
-      ..physicalSize = const Size(1080, 2340)
-      ..devicePixelRatio = 3;
-    tester.platformDispatcher.textScaleFactorTestValue = 2;
-    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  for (final (name, prefs) in [
+    ('English', englishPrefs),
+    ('Italian', const DisplayPrefs(language: AppLanguage.italian)),
+  ]) {
+    testWidgets('no overflow on a 360dp phone at text scale 2 ($name)', (
+      tester,
+    ) async {
+      await startStats(
+        tester,
+        prefs: prefs,
+        notes: [
+          ...fixture(),
+          // Five-digit word count for the tile value.
+          noteAt(daysAgo(3), body: List.filled(12345, 'word').join(' ')),
+        ],
+      );
+      tester.view
+        ..physicalSize = const Size(1080, 2340)
+        ..devicePixelRatio = 3;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await openStats(tester);
+      final scroll = find.byKey(const ValueKey('stats-scroll'));
+      for (var i = 0; i < 12; i++) {
+        await tester.drag(scroll, const Offset(0, -400));
+        await tester.pumpAndSettle();
+      }
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const ValueKey('curiosity-first')), findsOneWidget);
+
+      // Values and bar labels stay on one line.
+      double lines(Finder text) {
+        final p = tester.renderObject<RenderParagraph>(text);
+        return p.size.height /
+            p.text.style!.fontSize! /
+            MediaQuery.textScalerOf(tester.element(text)).scale(1);
+      }
+
+      final words = prefs == englishPrefs ? '12,354' : '12.354';
+      expect(lines(tileValue('stat-words', words)), lessThan(2));
+      final afternoon = prefs == englishPrefs ? 'Afternoon' : 'Pomeriggio';
+      expect(lines(find.text(afternoon)), lessThan(2));
+    });
+  }
+
+  testWidgets('tapping a heatmap day in reading view opens that day', (
+    tester,
+  ) async {
+    await startStats(
+      tester,
+      prefs: const DisplayPrefs(
+        language: AppLanguage.english,
+        homeView: HomeView.reading,
+      ),
+      notes: [
+        for (var i = 0; i < 30; i++)
+          noteAt(today.add(Duration(minutes: i)), title: 'Today $i'),
+        noteAt(daysAgo(40).add(const Duration(hours: 9)), title: 'Older'),
+      ],
+    );
     await openStats(tester);
-    final scroll = find.byKey(const ValueKey('stats-scroll'));
-    for (var i = 0; i < 12; i++) {
-      await tester.drag(scroll, const Offset(0, -400));
-      await tester.pumpAndSettle();
+    final day = find.byKey(ValueKey(dayKey(daysAgo(40))));
+    await tester.ensureVisible(day);
+    await tester.pumpAndSettle();
+    await tester.tap(day);
+    await tester.pumpAndSettle();
+    expect(timeline(), findsOneWidget);
+    expect(find.text('Older'), findsOneWidget);
+    expect(find.byTooltip('Calendar'), findsOneWidget); // the day view
+  });
+
+  testWidgets('today follows the clock past midnight', (tester) async {
+    clockNow = DateTime(2026, 6, 15, 23, 59, 59);
+    await startStats(tester, notes: [noteAt(DateTime(2026, 6, 15, 9))]);
+    await openStats(tester);
+    expect(tileValue('stat-current-streak', '1 day'), findsOneWidget);
+    clockNow = DateTime(2026, 6, 17, 0, 0, 5);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(tileValue('stat-current-streak', '0 days'), findsOneWidget);
+  });
+
+  testWidgets('the heatmap has weekday labels and a legend', (tester) async {
+    await startStats(tester, notes: fixture());
+    await openStats(tester);
+    expect(find.byKey(const ValueKey('heatmap-weekdays')), findsOneWidget);
+    expect(find.text('Less'), findsOneWidget);
+    expect(find.text('More'), findsOneWidget);
+  });
+
+  testWidgets('Italian heatmap labels and legend', (tester) async {
+    await startStats(
+      tester,
+      notes: fixture(),
+      prefs: const DisplayPrefs(language: AppLanguage.italian),
+    );
+    await openStats(tester);
+    final labels = find.byKey(const ValueKey('heatmap-weekdays'));
+    for (final l in ['L', 'M', 'V']) {
+      expect(
+        find.descendant(of: labels, matching: find.text(l)),
+        findsOneWidget,
+      );
     }
-    expect(tester.takeException(), isNull);
-    expect(find.byKey(const ValueKey('curiosity-first')), findsOneWidget);
+    expect(find.text('Meno'), findsOneWidget);
+    expect(find.text('Più'), findsOneWidget);
+  });
+
+  testWidgets('no days in the last 12 months says so', (tester) async {
+    await startStats(tester, notes: [noteAt(DateTime(2024, 5, 5, 9))]);
+    await openStats(tester);
+    expect(find.text('No days written in the last 12 months'), findsOneWidget);
+  });
+
+  testWidgets('the heatmap ends on a leap day', (tester) async {
+    clockNow = DateTime(2028, 2, 29, 12);
+    await startStats(tester, notes: [noteAt(DateTime(2028, 2, 29, 9))]);
+    await openStats(tester);
+    expect(find.byKey(ValueKey(dayKey(DateTime(2028, 2, 29)))), findsOneWidget);
+    expect(find.byKey(ValueKey(dayKey(DateTime(2027, 3, 1)))), findsOneWidget);
+    expect(find.byKey(ValueKey(dayKey(DateTime(2027, 2, 28)))), findsNothing);
+  });
+
+  test('the 12-month window of a leap day starts on 1 March', () {
+    final r = heatmapRange(2028, DateTime(2028, 2, 29));
+    expect(r.first, DateTime(2027, 3, 1));
+    expect(r.last, DateTime(2028, 2, 29));
+    expect(
+      heatmapRange(2026, DateTime(2026, 6, 15)).first,
+      DateTime(2025, 6, 16),
+    );
+  });
+
+  testWidgets('the first note row opens the first note', (tester) async {
+    final notes = fixture();
+    await startStats(tester, notes: notes);
+    await openStats(tester);
+    final row = find.byKey(const ValueKey('curiosity-first'));
+    expect(
+      find.descendant(of: row, matching: find.text('05/06/2026')),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<NoteEditorScreen>(find.byType(NoteEditorScreen)).id,
+      notes.last.id,
+    );
+  });
+
+  testWidgets('the largest album row opens the album', (tester) async {
+    final notes = fixture();
+    await startStats(
+      tester,
+      notes: notes,
+      prepare: (s) async {
+        await s.notes.loadAll();
+        await s.organizer.load();
+        await s.organizer.update(
+          (o) => o.addAlbum(name: 'Trips', emoji: '🌊', color: 0),
+        );
+        final id = s.organizer.current.albums.single.id;
+        await s.organizer.update(
+          (o) => o.addToAlbum(id, [notes[0].id, notes[1].id]),
+        );
+      },
+    );
+    await openStats(tester);
+    final row = find.byKey(const ValueKey('curiosity-album'));
+    expect(
+      find.descendant(of: row, matching: find.text('Trips · 2 notes')),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.byType(AlbumScreen), findsOneWidget);
   });
 }

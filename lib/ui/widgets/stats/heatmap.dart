@@ -20,7 +20,7 @@ DateTime _addDays(DateTime d, int days) =>
 HeatmapRange heatmapRange(int year, DateTime today) {
   final t = DateTime(today.year, today.month, today.day);
   final (first, last) = year == t.year
-      ? (DateTime(t.year - 1, t.month, t.day + 1), t)
+      ? (_addDays(_sameDayYearBefore(t), 1), t)
       : (DateTime(year), DateTime(year, 12, 31));
   return (
     start: _addDays(first, 1 - first.weekday),
@@ -28,6 +28,13 @@ HeatmapRange heatmapRange(int year, DateTime today) {
     first: first,
     last: last,
   );
+}
+
+/// [d]'s day a year earlier, clamped to the month's end (29 February gives
+/// 28 February).
+DateTime _sameDayYearBefore(DateTime d) {
+  final lastDay = DateTime(d.year - 1, d.month + 1, 0).day;
+  return DateTime(d.year - 1, d.month, d.day > lastDay ? lastDay : d.day);
 }
 
 /// Days with notes in [range]'s drawn days.
@@ -49,7 +56,8 @@ const _gap = 3.0;
 const _pitch = _cell + _gap;
 
 /// A GitHub-style grid of [range]: a column per week, Monday at the top,
-/// with month labels. Scrolls sideways; [scrollToEnd] starts at the newest
+/// with month labels, Mon/Wed/Fri row labels and an intensity legend.
+/// Scrolls sideways; [scrollToEnd] starts at the newest
 /// week. Tapping a day with notes calls [onDayTap]. The grid is hidden
 /// from screen readers: the caller gives a summary.
 class Heatmap extends StatelessWidget {
@@ -58,6 +66,8 @@ class Heatmap extends StatelessWidget {
     required this.range,
     required this.notesPerDay,
     required this.onDayTap,
+    required this.lessLabel,
+    required this.moreLabel,
     this.scrollToEnd = false,
     this.locale,
   });
@@ -66,6 +76,10 @@ class Heatmap extends StatelessWidget {
   final Map<DateTime, int> notesPerDay;
   final ValueChanged<DateTime> onDayTap;
   final bool scrollToEnd;
+
+  /// The ends of the intensity legend, e.g. "Less" and "More".
+  final String lessLabel;
+  final String moreLabel;
 
   /// The `intl` locale for month names.
   final String? locale;
@@ -80,51 +94,109 @@ class Heatmap extends StatelessWidget {
             1.4 +
         4;
     final months = DateFormat.MMM(locale);
-    return ExcludeSemantics(
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        reverse: scrollToEnd,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: weeks * _pitch,
-              height: labelHeight,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  for (var w = 0; w < weeks; w++)
-                    for (var r = 0; r < 7; r++)
-                      if (_addDays(range.start, w * 7 + r) case final d
-                          when d.day == 1 &&
-                              !d.isBefore(range.first) &&
-                              !d.isAfter(range.last))
-                        Positioned(
-                          left: w * _pitch,
-                          top: 0,
-                          child: Text(
-                            months.format(d),
-                            maxLines: 1,
-                            softWrap: false,
-                            style: labelStyle,
-                          ),
-                        ),
-                ],
-              ),
-            ),
-            Row(
+    final narrowDays = DateFormat.EEEEE(locale);
+    final grid = SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      reverse: scrollToEnd,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: weeks * _pitch,
+            height: labelHeight,
+            child: Stack(
+              clipBehavior: Clip.none,
               children: [
                 for (var w = 0; w < weeks; w++)
-                  Column(
-                    children: [
-                      for (var r = 0; r < 7; r++)
-                        _day(_addDays(range.start, w * 7 + r)),
-                    ],
-                  ),
+                  for (var r = 0; r < 7; r++)
+                    if (_addDays(range.start, w * 7 + r) case final d
+                        when d.day == 1 &&
+                            !d.isBefore(range.first) &&
+                            !d.isAfter(range.last))
+                      Positioned(
+                        left: w * _pitch,
+                        top: 0,
+                        child: Text(
+                          months.format(d),
+                          maxLines: 1,
+                          softWrap: false,
+                          style: labelStyle,
+                        ),
+                      ),
               ],
             ),
-          ],
-        ),
+          ),
+          Row(
+            children: [
+              for (var w = 0; w < weeks; w++)
+                Column(
+                  children: [
+                    for (var r = 0; r < 7; r++)
+                      _day(_addDays(range.start, w * 7 + r)),
+                  ],
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+    // Monday, Wednesday and Friday, as narrow names.
+    final weekdays = SizedBox(
+      key: const ValueKey('heatmap-weekdays'),
+      width: 18,
+      child: Column(
+        children: [
+          SizedBox(height: labelHeight),
+          for (var r = 0; r < 7; r++)
+            SizedBox(
+              height: _pitch,
+              child: r.isEven && r < 6
+                  ? FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      // 1 January 2024 was a Monday.
+                      child: Text(
+                        narrowDays.format(DateTime(2024, 1, 1 + r)),
+                        style: labelStyle,
+                      ),
+                    )
+                  : null,
+            ),
+        ],
+      ),
+    );
+    return ExcludeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              weekdays,
+              const SizedBox(width: 4),
+              Expanded(child: grid),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            alignment: WrapAlignment.end,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 4,
+            children: [
+              Text(lessLabel, style: labelStyle),
+              for (final count in [0, 1, 2, 3])
+                Container(
+                  width: _cell,
+                  height: _cell,
+                  decoration: BoxDecoration(
+                    color: heatmapColor(count),
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+              Text(moreLabel, style: labelStyle),
+            ],
+          ),
+        ],
       ),
     );
   }

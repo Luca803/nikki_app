@@ -1314,13 +1314,13 @@ abstract class AppLocalizations {
   /// No description provided for @heatmapSummaryRecent.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 day written in the last 12 months} other{{count} days written in the last 12 months}}'**
+  /// **'{count, plural, =0{No days written in the last 12 months} =1{1 day written in the last 12 months} other{{count} days written in the last 12 months}}'**
   String heatmapSummaryRecent(int count);
 
   /// No description provided for @heatmapSummaryYear.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 day written in {year}} other{{count} days written in {year}}}'**
+  /// **'{count, plural, =0{No days written in {year}} =1{1 day written in {year}} other{{count} days written in {year}}}'**
   String heatmapSummaryYear(int count, String year);
 
   /// No description provided for @previousYear.
@@ -1406,6 +1406,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Largest album'**
   String get largestAlbum;
+
+  /// No description provided for @heatmapLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Less'**
+  String get heatmapLess;
+
+  /// No description provided for @heatmapMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get heatmapMore;
 }
 
 class _AppLocalizationsDelegate
