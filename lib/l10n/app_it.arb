@@ -267,5 +267,10 @@
   "themeSonno": "Sonno",
   "themeAmicizia": "Amicizia",
   "themeAmore": "Amore",
-  "themeStress": "Stress"
+  "themeStress": "Stress",
+  "tags": "Tag",
+  "addTag": "Aggiungi tag",
+  "addTagAfterSave": "Scrivi qualcosa per aggiungere tag",
+  "removeTagNamed": "Rimuovi il tag {name}",
+  "noteTagsLabel": "Tag: {names}"
 }

@@ -56,6 +56,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen>
                     icon: const Icon(Icons.favorite, color: NikkiColors.accent),
                     onPressed: () => _remove(selected),
                   ),
+                  tagsAction(selected),
                 ],
               )
             : AppBar(title: Text(l.favorites)),

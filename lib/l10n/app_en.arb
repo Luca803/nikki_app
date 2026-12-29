@@ -492,5 +492,24 @@
   "themeSonno": "Sleep",
   "themeAmicizia": "Friendship",
   "themeAmore": "Love",
-  "themeStress": "Stress"
+  "themeStress": "Stress",
+  "tags": "Tags",
+  "addTag": "Add tag",
+  "addTagAfterSave": "Write something to add tags",
+  "removeTagNamed": "Remove tag {name}",
+  "@removeTagNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noteTagsLabel": "Tags: {names}",
+  "@noteTagsLabel": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  }
 }

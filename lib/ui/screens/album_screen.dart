@@ -122,6 +122,7 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen> with NoteSelection {
                     icon: const Icon(Icons.playlist_remove),
                     onPressed: () => _remove(selected),
                   ),
+                  tagsAction(selected),
                 ],
               )
             : AppBar(

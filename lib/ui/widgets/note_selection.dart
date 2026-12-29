@@ -9,6 +9,7 @@ import '../organizer_update.dart';
 import '../services.dart';
 import '../screens/timeline_screen.dart';
 import '../theme.dart';
+import 'tag_picker_sheet.dart';
 
 /// Selection mode of a list of note cards: long-press starts it, tapping a
 /// card toggles it, back or X ends it. Selection mode is on while some note
@@ -66,6 +67,13 @@ mixin NoteSelection<T extends ConsumerStatefulWidget> on ConsumerState<T> {
         ? context.push('/note/${note.id}')
         : toggleSelected(note.id),
     onLongPress: () => toggleSelected(note.id),
+  );
+
+  /// The action that puts tags on [ids] or takes them off.
+  Widget tagsAction(Set<String> ids) => IconButton(
+    tooltip: AppLocalizations.of(context).tags,
+    icon: const Icon(Icons.label_outline),
+    onPressed: () => showTagPickerSheet(context, ref, ids),
   );
 
   /// The heart action: adds the heart to [ids], or removes it when they all

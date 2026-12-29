@@ -18,6 +18,8 @@ import '../services.dart';
 import '../theme.dart';
 import '../widgets/album_picker_sheet.dart';
 import '../widgets/day_calendar.dart';
+import '../widgets/tag_chips.dart';
+import '../widgets/tag_picker_sheet.dart';
 
 const _saveDelay = Duration(seconds: 1);
 
@@ -306,8 +308,8 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
     final dateLocale = appDateLocale(context);
     final dateFormat = ref.watch(displayPrefsProvider).dateFormat;
     final theme = Theme.of(context).textTheme;
-    final favorite =
-        ref.watch(organizerProvider).value?.isFavorite(note.id) ?? false;
+    final organizer = ref.watch(organizerProvider).value;
+    final favorite = organizer?.isFavorite(note.id) ?? false;
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) _save();
@@ -414,7 +416,28 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
                                 color: NikkiColors.textDim,
                               ),
                             ),
-                            const SizedBox(height: 16),
+                            const SizedBox(height: 8),
+                            // Only a saved note can have tags. The row is
+                            // there before, so saving does not move the text.
+                            EditorTagChips(
+                              tags: organizer == null
+                                  ? const []
+                                  : noteTagLabels(l, organizer, note.id),
+                              onRemove: (key) => updateOrganizer(
+                                context,
+                                _services,
+                                (o) => o.removeTag([note.id], key),
+                              ),
+                              onAdd: _persisted
+                                  ? () => showTagPickerSheet(context, ref, {
+                                      note.id,
+                                    })
+                                  : null,
+                              addHint: _persisted
+                                  ? l.addTag
+                                  : l.addTagAfterSave,
+                            ),
+                            const SizedBox(height: 8),
                             Semantics(
                               label: l.noteBody,
                               child: TextField(

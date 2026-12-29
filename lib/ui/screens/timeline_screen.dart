@@ -20,6 +20,7 @@ import '../widgets/highlighted_text.dart';
 import '../widgets/note_selection.dart';
 import '../widgets/search_filter_bar.dart';
 import '../widgets/selection_app_bar.dart';
+import '../widgets/tag_chips.dart';
 import 'note_preview.dart';
 import 'reading_view.dart';
 
@@ -264,6 +265,7 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
             icon: const Icon(Icons.photo_album_outlined),
             onPressed: () => showAlbumPickerSheet(context, ref, ids),
           ),
+          tagsAction(ids),
         ],
       );
 
@@ -441,8 +443,8 @@ class _DayHeader extends ConsumerWidget {
 }
 
 /// A note in the timeline: title (or first body line), up to three lines
-/// of plain-text preview, and the time (with the day when [showDate]), with
-/// a small heart when [favorite].
+/// of plain-text preview, its tags, and the time (with the day when
+/// [showDate]), with a small heart when [favorite].
 class NoteCard extends ConsumerWidget {
   const NoteCard({
     super.key,
@@ -471,6 +473,10 @@ class NoteCard extends ConsumerWidget {
     final theme = Theme.of(context).textTheme;
     final locale = appDateLocale(context);
     final time = formatTime(note.createdAt, locale);
+    final organizer = ref.watch(organizerProvider).value;
+    final tags = organizer == null
+        ? const <TagLabel>[]
+        : noteTagLabels(AppLocalizations.of(context), organizer, note.id);
     return Card(
       key: ValueKey('note-${note.id}'),
       color: selected
@@ -525,6 +531,13 @@ class NoteCard extends ConsumerWidget {
                     highlightQuery ?? '',
                     maxLines: 3,
                     style: theme.bodyMedium?.copyWith(color: NikkiColors.text),
+                  ),
+                ],
+                if (tags.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  CardTagChips(
+                    tags: tags,
+                    color: selected ? NikkiColors.text : null,
                   ),
                 ],
                 const SizedBox(height: 8),

@@ -943,4 +943,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get themeStress => 'Stress';
+
+  @override
+  String get tags => 'Tags';
+
+  @override
+  String get addTag => 'Add tag';
+
+  @override
+  String get addTagAfterSave => 'Write something to add tags';
+
+  @override
+  String removeTagNamed(String name) {
+    return 'Remove tag $name';
+  }
+
+  @override
+  String noteTagsLabel(String names) {
+    return 'Tags: $names';
+  }
 }

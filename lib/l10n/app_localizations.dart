@@ -1706,6 +1706,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Stress'**
   String get themeStress;
+
+  /// No description provided for @tags.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get tags;
+
+  /// No description provided for @addTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Add tag'**
+  String get addTag;
+
+  /// No description provided for @addTagAfterSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Write something to add tags'**
+  String get addTagAfterSave;
+
+  /// No description provided for @removeTagNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove tag {name}'**
+  String removeTagNamed(String name);
+
+  /// No description provided for @noteTagsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags: {names}'**
+  String noteTagsLabel(String names);
 }
 
 class _AppLocalizationsDelegate
