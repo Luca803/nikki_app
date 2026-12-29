@@ -58,9 +58,11 @@ void main() {
       fn += gold.difference(pred).length;
     }
     final f1 = 2 * tp / (2 * tp + fp + fn);
-    // ignore: avoid_print
-    print('theme F1 ${f1.toStringAsFixed(3)} (tp $tp fp $fp fn $fn)');
-    expect(f1, greaterThanOrEqualTo(0.55));
+    expect(
+      f1,
+      greaterThanOrEqualTo(0.55),
+      reason: 'theme F1 $f1 (tp $tp fp $fp fn $fn)',
+    );
   });
 
   test('search hit@3 on the concept queries is at least 0.7', () {
@@ -77,11 +79,10 @@ void main() {
       if (r.isNotEmpty && expected.contains(r.first)) hit1++;
       if (r.take(3).any(expected.contains)) hit3++;
     }
-    // ignore: avoid_print
-    print(
-      'hit@1 ${(hit1 / queries.length).toStringAsFixed(3)} '
-      'hit@3 ${(hit3 / queries.length).toStringAsFixed(3)}',
+    expect(
+      hit3 / queries.length,
+      greaterThanOrEqualTo(0.7),
+      reason: 'hit@1 $hit1, hit@3 $hit3 of ${queries.length}',
     );
-    expect(hit3 / queries.length, greaterThanOrEqualTo(0.7));
   });
 }

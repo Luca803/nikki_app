@@ -84,6 +84,56 @@ void main() {
     expect(tag([c], thresholds: none), isEmpty);
   });
 
+  test(
+    'the cap applies before thresholds: a 4th close label is not promoted',
+    () {
+      final thresholds = {...openThresholds, ThemeTag.stress: 0.9};
+      final t = tag([
+        chunk({
+          ThemeTag.lavoro: 0.40,
+          ThemeTag.stress: 0.395,
+          ThemeTag.sonno: 0.39,
+          ThemeTag.salute: 0.385,
+        }),
+      ], thresholds: thresholds);
+      expect(t, {ThemeTag.lavoro, ThemeTag.sonno});
+    },
+  );
+
+  test('every theme keeps a gate: scores under the floor are never tagged', () {
+    // Top-1 with a -1 threshold, but only 0.01 above its mean.
+    final means = {for (final t in ThemeTag.values) t: 0.49};
+    final c = chunk({ThemeTag.lavoro: 0.5});
+    expect(tag([c], means: means), isEmpty);
+    expect(themeThresholdFloor, 0.02);
+    for (final t in ThemeTag.values) {
+      expect(themeThresholds[t], greaterThanOrEqualTo(themeThresholdFloor));
+    }
+  });
+
+  test(
+    'zero or non-finite vectors give no tags with the shipped constants',
+    () {
+      final realLabels = {
+        for (final t in ThemeTag.values) t: Float32List(9)..[t.index] = 1,
+      };
+      Set<ThemeTag> shipped(List<Float32List> c) =>
+          autoTags(noteChunks: c, labelVectors: realLabels, wordCount: 50);
+      expect(shipped([Float32List(9)]), isEmpty);
+      expect(shipped([Float32List(9)..[0] = double.nan]), isEmpty);
+      expect(shipped([Float32List(9)..[0] = double.infinity]), isEmpty);
+      // A bad chunk next to a good one is ignored.
+      final good = chunk({ThemeTag.sonno: 0.9});
+      expect(shipped([Float32List(9), good]), {ThemeTag.sonno});
+      // A bad label vector is ignored.
+      final badLabel = {...realLabels, ThemeTag.sonno: Float32List(9)};
+      expect(
+        autoTags(noteChunks: [good], labelVectors: badLabel, wordCount: 50),
+        isNot(contains(ThemeTag.sonno)),
+      );
+    },
+  );
+
   test('scores are centered by the per-label mean', () {
     final means = {...zeroMeans, ThemeTag.lavoro: 0.2};
     final c = chunk({ThemeTag.lavoro: 0.5, ThemeTag.stress: 0.4});

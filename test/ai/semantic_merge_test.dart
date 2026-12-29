@@ -50,6 +50,11 @@ void main() {
     expect(run(minSimilarity: 0.7), ['a', 'b']);
   });
 
+  test('a zero or negative limit gives nothing', () {
+    expect(run(limit: 0), isEmpty);
+    expect(run(limit: -1), isEmpty);
+  });
+
   test('equal scores are ordered by id', () {
     final r = semanticResults(
       index: {
@@ -64,7 +69,7 @@ void main() {
   });
 
   test('the default floor is the calibrated constant', () {
-    expect(semanticMinSimilarity, inInclusiveRange(0.5, 0.8));
+    expect(semanticMinSimilarity, 0.65);
     final r = semanticResults(
       index: {
         'far': [v(0.5, 0.866)],

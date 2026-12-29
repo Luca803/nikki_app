@@ -14,6 +14,7 @@ const semanticMinSimilarity = 0.65;
 /// Note ids ranked by their best chunk's similarity to [query], best first
 /// (ties by id). Skips ids in [exclude] (the keyword hits), ids failing
 /// [passesFilters], notes without chunks and notes under [minSimilarity].
+/// A [limit] of 0 or less gives no results.
 List<String> semanticResults({
   required Map<String, List<Float32List>> index,
   required Float32List query,
@@ -22,6 +23,7 @@ List<String> semanticResults({
   int limit = 20,
   double minSimilarity = semanticMinSimilarity,
 }) {
+  if (limit <= 0) return const [];
   final scored = <(String, double)>[];
   for (final MapEntry(key: id, value: chunks) in index.entries) {
     if (chunks.isEmpty || exclude.contains(id) || !passesFilters(id)) continue;
