@@ -291,5 +291,16 @@
   "navAlbums": "Albums",
   "navStats": "Statistics",
   "comingSoon": "Coming soon",
-  "favorites": "Favorites"
+  "favorites": "Favorites",
+  "selectedCount": "{count} selected",
+  "@selectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addToFavorites": "Add to favorites",
+  "removeFromFavorites": "Remove from favorites",
+  "favoritesEmpty": "Tap the heart on a note to find it here."
 }

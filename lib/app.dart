@@ -7,6 +7,7 @@ import 'l10n/app_localizations.dart';
 import 'ui/auto_lock.dart';
 import 'ui/preferences.dart';
 import 'ui/screens/albums_screen.dart';
+import 'ui/screens/favorites_screen.dart';
 import 'ui/screens/finish_restore_screen.dart';
 import 'ui/screens/home_shell.dart';
 import 'ui/screens/lock_screen.dart';
@@ -75,7 +76,16 @@ GoRouter buildRouter(
           ),
           StatefulShellBranch(
             routes: [
-              GoRoute(path: '/albums', builder: (_, _) => const AlbumsScreen()),
+              GoRoute(
+                path: '/albums',
+                builder: (_, _) => const AlbumsScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'favorites',
+                    builder: (_, _) => const FavoritesScreen(),
+                  ),
+                ],
+              ),
             ],
           ),
           StatefulShellBranch(

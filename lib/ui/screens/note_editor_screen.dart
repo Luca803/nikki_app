@@ -12,6 +12,7 @@ import '../editor/editing_ops.dart';
 import '../editor/format_toolbar.dart';
 import '../editor/markdown_controller.dart';
 import '../editor/markdown_styler.dart';
+import '../organizer_update.dart';
 import '../preferences.dart';
 import '../services.dart';
 import '../theme.dart';
@@ -281,6 +282,8 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
     final dateLocale = appDateLocale(context);
     final dateFormat = ref.watch(displayPrefsProvider).dateFormat;
     final theme = Theme.of(context).textTheme;
+    final favorite =
+        ref.watch(organizerProvider).value?.isFavorite(note.id) ?? false;
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) _save();
@@ -289,6 +292,22 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
         appBar: AppBar(
           leading: BackButton(onPressed: _close),
           actions: [
+            IconButton(
+              key: const ValueKey('editor-favorite'),
+              tooltip: favorite ? l.removeFromFavorites : l.addToFavorites,
+              icon: Icon(
+                favorite ? Icons.favorite : Icons.favorite_border,
+                color: favorite ? NikkiColors.accent : null,
+              ),
+              // Only a saved note can be a favorite.
+              onPressed: _persisted
+                  ? () => updateOrganizer(
+                      context,
+                      ref.read(appServicesProvider).organizer,
+                      (o) => o.setFavorite([note.id], !favorite),
+                    )
+                  : null,
+            ),
             PopupMenuButton<void>(
               tooltip: l.moreOptions,
               itemBuilder: (_) => [

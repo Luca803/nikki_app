@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -36,6 +37,7 @@ class AlbumsScreen extends ConsumerWidget {
             ),
             name: l.favorites,
             count: favorites,
+            onTap: () => context.go('/albums/favorites'),
           ),
         ],
       ),
@@ -50,11 +52,13 @@ class _Tile extends StatelessWidget {
     required this.icon,
     required this.name,
     required this.count,
+    required this.onTap,
   });
 
   final Widget icon;
   final String name;
   final int count;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -64,30 +68,39 @@ class _Tile extends StatelessWidget {
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      clipBehavior: Clip.antiAlias,
       child: MergeSemantics(
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              icon,
-              const SizedBox(height: 12),
-              Text(
-                name,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: theme.titleMedium?.copyWith(
-                  color: NikkiColors.text,
-                  fontWeight: FontWeight.w600,
-                ),
+        child: Semantics(
+          button: true,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  icon,
+                  const SizedBox(height: 12),
+                  Text(
+                    name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: theme.titleMedium?.copyWith(
+                      color: NikkiColors.text,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '$count',
+                    style: theme.labelMedium?.copyWith(
+                      color: NikkiColors.textDim,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 4),
-              Text(
-                '$count',
-                style: theme.labelMedium?.copyWith(color: NikkiColors.textDim),
-              ),
-            ],
+            ),
           ),
         ),
       ),

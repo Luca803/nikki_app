@@ -7,11 +7,14 @@ import '../../l10n/app_localizations.dart';
 import '../../notes/grouping.dart';
 import '../../notes/note.dart';
 import '../../notes/search.dart';
+import '../../organizer/organizer.dart';
 import '../dates.dart';
+import '../organizer_update.dart';
 import '../preferences.dart';
 import '../services.dart';
 import '../theme.dart';
 import '../widgets/day_calendar.dart';
+import '../widgets/selection_app_bar.dart';
 import 'note_preview.dart';
 import 'reading_view.dart';
 
@@ -43,6 +46,8 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen> {
   bool _searching = false;
   // Session-only; not persisted.
   bool _newestFirst = false;
+  // Selection mode is on while this is not empty.
+  final Set<String> _selected = {};
 
   @override
   void dispose() {
@@ -51,6 +56,12 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen> {
   }
 
   void _openNote(String id) => context.push('/note/$id');
+
+  void _toggle(String id) => setState(() {
+    if (!_selected.remove(id)) _selected.add(id);
+  });
+
+  void _clearSelection() => setState(_selected.clear);
 
   void _startSearch() => setState(() => _searching = true);
 
@@ -166,7 +177,49 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen> {
     );
   }
 
-  Widget _timeline(List<DayGroup> groups) {
+  /// Adds the heart to [ids], or removes it when they all have it.
+  PreferredSizeWidget _selectionBar(Set<String> ids, Organizer? organizer) {
+    final l = AppLocalizations.of(context);
+    final allFavorites = ids.every((id) => organizer?.isFavorite(id) ?? false);
+    return SelectionAppBar(
+      count: ids.length,
+      onClose: _clearSelection,
+      actions: [
+        IconButton(
+          tooltip: allFavorites ? l.removeFromFavorites : l.addToFavorites,
+          icon: Icon(
+            allFavorites ? Icons.favorite : Icons.favorite_border,
+            color: NikkiColors.accent,
+          ),
+          onPressed: () => updateOrganizer(
+            context,
+            ref.read(appServicesProvider).organizer,
+            (o) => o.setFavorite(ids, !allFavorites),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _card(
+    Note note,
+    Organizer? organizer,
+    Set<String> selected, {
+    bool showDate = false,
+  }) => NoteCard(
+    note: note,
+    showDate: showDate,
+    favorite: organizer?.isFavorite(note.id) ?? false,
+    selected: selected.contains(note.id),
+    onTap: () => selected.isEmpty ? _openNote(note.id) : _toggle(note.id),
+    onLongPress: () => _toggle(note.id),
+  );
+
+  Widget _timeline(
+    List<DayGroup> groups,
+    Organizer? organizer,
+    Set<String> selected,
+  ) {
     if (groups.isEmpty) {
       return Center(
         child: Padding(
@@ -191,15 +244,16 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen> {
       itemCount: items.length,
       itemBuilder: (context, i) => switch (items[i]) {
         _Header(:final day) => _DayHeader(day: day),
-        _NoteItem(:final note) => NoteCard(
-          note: note,
-          onTap: () => _openNote(note.id),
-        ),
+        _NoteItem(:final note) => _card(note, organizer, selected),
       },
     );
   }
 
-  Widget _results(List<Note> notes) {
+  Widget _results(
+    List<Note> notes,
+    Organizer? organizer,
+    Set<String> selected,
+  ) {
     final found = [
       for (final g in groupByEntryDate(searchNotes(notes, _query.text)))
         ...g.notes.reversed,
@@ -215,11 +269,8 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen> {
     return ListView.builder(
       padding: const EdgeInsets.only(top: 8, bottom: 96),
       itemCount: found.length,
-      itemBuilder: (context, i) => NoteCard(
-        note: found[i],
-        showDate: true,
-        onTap: () => _openNote(found[i].id),
-      ),
+      itemBuilder: (context, i) =>
+          _card(found[i], organizer, selected, showDate: true),
     );
   }
 
@@ -229,14 +280,25 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen> {
     final groups = groupByEntryDate(notes);
     final view = ref.watch(displayPrefsProvider).homeView;
     final reading = view == HomeView.reading;
+    final organizer = ref.watch(organizerProvider).value;
+    // A selected note may have been deleted since.
+    final selected = _selected.intersection({for (final n in notes) n.id});
+    final selecting = selected.isNotEmpty;
     return PopScope(
-      canPop: reading || !_searching,
+      canPop: !selecting && (reading || !_searching),
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && !reading && _searching) _closeSearch();
+        if (didPop) return;
+        if (selecting) {
+          _clearSelection();
+        } else if (!reading && _searching) {
+          _closeSearch();
+        }
       },
       child: Scaffold(
         key: const ValueKey('timeline'),
-        appBar: _appBar(groups, view),
+        appBar: selecting
+            ? _selectionBar(selected, organizer)
+            : _appBar(groups, view),
         body: reading
             ? ReadingView(
                 notes: notes,
@@ -244,13 +306,15 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen> {
                 onOpen: _openNote,
               )
             : _searching
-            ? _results(notes)
-            : _timeline(groups),
-        floatingActionButton: FloatingActionButton(
-          tooltip: AppLocalizations.of(context).newNote,
-          onPressed: () => _openNote('new'),
-          child: const Icon(Icons.add),
-        ),
+            ? _results(notes, organizer, selected)
+            : _timeline(groups, organizer, selected),
+        floatingActionButton: selecting
+            ? null
+            : FloatingActionButton(
+                tooltip: AppLocalizations.of(context).newNote,
+                onPressed: () => _openNote('new'),
+                child: const Icon(Icons.add),
+              ),
       ),
     );
   }
@@ -280,18 +344,25 @@ class _DayHeader extends ConsumerWidget {
 }
 
 /// A note in the timeline: title (or first body line), up to three lines
-/// of plain-text preview, and the time (with the day when [showDate]).
+/// of plain-text preview, and the time (with the day when [showDate]), with
+/// a small heart when [favorite].
 class NoteCard extends ConsumerWidget {
   const NoteCard({
     super.key,
     required this.note,
     required this.onTap,
     this.showDate = false,
+    this.favorite = false,
+    this.selected = false,
+    this.onLongPress,
   });
 
   final Note note;
   final VoidCallback onTap;
   final bool showDate;
+  final bool favorite;
+  final bool selected;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -301,16 +372,28 @@ class NoteCard extends ConsumerWidget {
     final time = formatTime(note.createdAt, locale);
     return Card(
       key: ValueKey('note-${note.id}'),
-      color: NikkiColors.surface,
+      color: selected
+          ? Color.alphaBlend(
+              NikkiColors.accent.withValues(alpha: 0.18),
+              NikkiColors.surface,
+            )
+          : NikkiColors.surface,
       elevation: 0,
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: selected
+            ? const BorderSide(color: NikkiColors.accent, width: 2)
+            : BorderSide.none,
+      ),
       clipBehavior: Clip.antiAlias,
       // InkWell adds a tap action but no role: announce the card as a button.
       child: Semantics(
         button: true,
+        selected: selected ? true : null,
         child: InkWell(
           onTap: onTap,
+          onLongPress: onLongPress,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
             child: Column(
@@ -344,14 +427,29 @@ class NoteCard extends ConsumerWidget {
                   ),
                 ],
                 const SizedBox(height: 8),
-                Text(
-                  showDate
-                      ? '${formatDate(note.entryDate, ref.watch(displayPrefsProvider).dateFormat)}'
-                            ' · $time'
-                      : time,
-                  style: theme.labelMedium?.copyWith(
-                    color: NikkiColors.textDim,
-                  ),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        showDate
+                            ? '${formatDate(note.entryDate, ref.watch(displayPrefsProvider).dateFormat)}'
+                                  ' · $time'
+                            : time,
+                        style: theme.labelMedium?.copyWith(
+                          color: NikkiColors.textDim,
+                        ),
+                      ),
+                    ),
+                    if (favorite) ...[
+                      const SizedBox(width: 6),
+                      Icon(
+                        Icons.favorite,
+                        size: 14,
+                        color: NikkiColors.accent,
+                        semanticLabel: AppLocalizations.of(context).favorites,
+                      ),
+                    ],
+                  ],
                 ),
               ],
             ),

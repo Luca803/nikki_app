@@ -599,4 +599,18 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get favorites => 'Preferite';
+
+  @override
+  String selectedCount(int count) {
+    return '$count selezionate';
+  }
+
+  @override
+  String get addToFavorites => 'Aggiungi alle preferite';
+
+  @override
+  String get removeFromFavorites => 'Togli dalle preferite';
+
+  @override
+  String get favoritesEmpty => 'Tocca il cuore su una nota per trovarla qui.';
 }
