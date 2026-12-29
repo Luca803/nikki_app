@@ -11,6 +11,7 @@ import 'package:nikki/backup/run_lock.dart';
 import 'package:nikki/crypto/kdf.dart';
 import 'package:nikki/notes/note.dart';
 import 'package:nikki/notes/note_repository.dart';
+import 'package:nikki/organizer/organizer_store.dart';
 import 'package:nikki/vault/secret_store.dart';
 import 'package:nikki/vault/vault_file.dart';
 import 'package:nikki/vault/vault_service.dart';
@@ -640,6 +641,166 @@ void main() {
       // The local edit is still uploaded by the next run.
       await service.runBackup();
       expect(backend.files['notes/${n.id}.nikki'], local);
+    });
+  });
+
+  group('organizer', () {
+    const key = 'organizer.nikki';
+
+    OrganizerStore storeAt(
+      Directory dir,
+      Uint8List Function() dek,
+      Set<String> Function() ids,
+    ) => OrganizerStore(root: dir, dek: dek, liveNoteIds: ids);
+
+    Future<OrganizerStore> addAlbum(String name) async {
+      final store = storeAt(root, () => vault.dek, () => {});
+      await store.load();
+      await store.update((o) => o.addAlbum(name: name, emoji: '🌊', color: 1));
+      return store;
+    }
+
+    /// A fresh device restored from [backend] with the same phrase.
+    Future<(Directory, VaultService, BackupService)> freshDevice() async {
+      final dir = await Directory.systemTemp.createTemp('nikki_restore_test');
+      addTearDown(() => dir.delete(recursive: true));
+      final v = VaultService(
+        root: dir,
+        secrets: MemorySecretStore(),
+        kdf: testKdf,
+      );
+      final s = BackupService(
+        root: dir,
+        vault: v,
+        openBackend: () async => backend,
+      );
+      await v.restore(
+        await s.fetchRemoteVault(backend),
+        words.join(' '),
+        '123456',
+      );
+      return (dir, v, s);
+    }
+
+    test(
+      'backup uploads organizer.nikki once and again only after a change',
+      () async {
+        await addNote('a');
+        final store = await addAlbum('Trips');
+        final puts = <int>[];
+        Future<void> run() async {
+          final before = backend.files[key];
+          await service.runBackup();
+          puts.add(identical(before, backend.files[key]) ? 0 : 1);
+        }
+
+        await run();
+        await run();
+        await store.update(
+          (o) => o.addAlbum(name: 'Home', emoji: '🏠', color: 2),
+        );
+        await run();
+        expect(puts, [1, 0, 1]);
+        expect(backend.files[key], File('${root.path}/$key').readAsBytesSync());
+      },
+    );
+
+    test(
+      'no local organizer uploads nothing and keeps a remote copy',
+      () async {
+        await addNote('a');
+        backend.files[key] = Uint8List.fromList([1, 2, 3]);
+        final r = await service.runBackup();
+        expect(r.outcome, BackupOutcome.success);
+        expect(r.uploaded, 2);
+        expect(backend.files[key], [1, 2, 3]);
+      },
+    );
+
+    test('restore brings back the organizer', () async {
+      await addNote('a');
+      await addAlbum('Trips');
+      await service.runBackup();
+
+      final (dir, v, s) = await freshDevice();
+      final report = await s.restoreNotes(backend, () => v.dek);
+      expect(report.restored, 1);
+      expect(report.skipped, 0);
+      expect(File('${dir.path}/$key').readAsBytesSync(), backend.files[key]);
+      final store = storeAt(dir, () => v.dek, () => {});
+      await store.load();
+      expect(store.current.albums.map((a) => a.name), ['Trips']);
+
+      // The restored file counts as already backed up.
+      backend.putCount = 0;
+      await s.runBackup();
+      expect(backend.putCount, 0);
+    });
+
+    test('restore from a 1.1-style backup without organizer restores all '
+        'notes', () async {
+      await addNote('a');
+      await addNote('b');
+      await service.runBackup();
+      expect(backend.files, isNot(contains(key)));
+
+      final (dir, v, s) = await freshDevice();
+      final report = await s.restoreNotes(backend, () => v.dek);
+      expect(report.restored, 2);
+      expect(report.skipped, 0);
+      expect(File('${dir.path}/$key').existsSync(), false);
+      expect((await BackupState.load(dir)).lastSuccess, isNotNull);
+    });
+
+    test('restore keeps an existing local organizer', () async {
+      await addNote('a');
+      await addAlbum('Remote');
+      await service.runBackup();
+      final (dir, v, s) = await freshDevice();
+      final store = storeAt(dir, () => v.dek, () => {});
+      await store.update(
+        (o) => o.addAlbum(name: 'Local', emoji: '🏠', color: 2),
+      );
+      final local = File('${dir.path}/$key').readAsBytesSync();
+
+      await s.restoreNotes(backend, () => v.dek);
+      expect(File('${dir.path}/$key').readAsBytesSync(), local);
+      // It differs from the remote copy, so the next run uploads it.
+      await s.runBackup();
+      expect(backend.files[key], local);
+    });
+
+    test(
+      'restore succeeds when the remote organizer does not decrypt',
+      () async {
+        await addNote('a');
+        await service.runBackup();
+        backend.files[key] = Uint8List.fromList(List.filled(80, 7));
+
+        final (dir, v, s) = await freshDevice();
+        final report = await s.restoreNotes(backend, () => v.dek);
+        expect(report.restored, 1);
+        expect(report.skipped, 0);
+        expect(File('${dir.path}/$key').existsSync(), false);
+        expect((await BackupState.load(dir)).uploaded, isNot(contains(key)));
+      },
+    );
+
+    test('restore succeeds when downloading the organizer fails', () async {
+      await addNote('a');
+      await addAlbum('Trips');
+      await service.runBackup();
+      final (dir, v, s) = await freshDevice();
+      backend.onGet = (path) async {
+        if (path == key) {
+          throw const BackupException(BackupErrorKind.network, 'simulated');
+        }
+      };
+
+      final report = await s.restoreNotes(backend, () => v.dek);
+      expect(report.restored, 1);
+      expect(File('${dir.path}/$key').existsSync(), false);
+      expect((await BackupState.load(dir)).lastError, isNull);
     });
   });
 }

@@ -7,6 +7,8 @@ import 'package:crypto/crypto.dart';
 
 import '../crypto/errors.dart';
 import '../notes/note_codec.dart';
+import '../organizer/organizer_codec.dart';
+import '../organizer/organizer_store.dart';
 import '../util/atomic_file.dart';
 import '../vault/vault_file.dart';
 import '../vault/vault_service.dart';
@@ -243,8 +245,12 @@ class BackupService {
     }
   }
 
+  File get _organizerFile =>
+      File('${root.path}${Platform.pathSeparator}${OrganizerStore.fileName}');
+
   /// The files a run uploads, as (remote key, bytes): `vault.json` first,
-  /// then every note in name order. Each note is read when it is reached.
+  /// then every note in name order, then the organizer if there is one.
+  /// Each file is read when it is reached.
   Stream<(String, Uint8List)> _localFiles() async* {
     final remote = await vault.readRemoteVault();
     yield (
@@ -266,6 +272,11 @@ class BackupService {
       final bytes = await File('${dir.path}${Platform.pathSeparator}$name')
           .readAsBytes();
       yield ('notes/$name', bytes);
+    }
+
+    final organizer = _organizerFile;
+    if (await organizer.exists()) {
+      yield (OrganizerStore.fileName, await organizer.readAsBytes());
     }
   }
 
@@ -367,6 +378,9 @@ class BackupService {
   /// byte-identical to the local notes directory. [dek] is read for each
   /// note, never cached. Notes that already exist locally are kept: when a
   /// restore is resumed they are either already downloaded or newer.
+  ///
+  /// The organizer is then restored the same way if possible; failing to do
+  /// so does not fail the restore and is not counted in the report.
   Future<RestoreReport> restoreNotes(
     BackupBackend b,
     Uint8List Function() dek, {
@@ -399,6 +413,7 @@ class BackupService {
       }
       onProgress?.call(++done, names.length);
     }
+    await _restoreOrganizer(b, dek, hashes);
     final remote = await vault.readRemoteVault();
     hashes['vault.json'] = _hash(utf8.encode(remote.toJsonString()));
     // Loaded late, so a backup run that saved meanwhile is not undone.
@@ -417,5 +432,25 @@ class BackupService {
       ..lastErrorKind = null;
     await state.save(root);
     return RestoreReport(restored: restored, skipped: skipped);
+  }
+
+  /// Writes the remote organizer byte-identical if it decrypts and there is
+  /// no local one, and records its hash in [hashes].
+  Future<void> _restoreOrganizer(
+    BackupBackend b,
+    Uint8List Function() dek,
+    Map<String, String> hashes,
+  ) async {
+    try {
+      final bytes = await b.get(OrganizerStore.fileName);
+      await decodeOrganizer(bytes, dek());
+      final local = _organizerFile;
+      if (await local.exists()) return;
+      await writeAtomic(local, bytes);
+      hashes[OrganizerStore.fileName] = _hash(bytes);
+    } catch (_) {
+      // Absent (a 1.1 backup), undecryptable or not downloadable: the notes
+      // are restored all the same.
+    }
   }
 }
