@@ -4,6 +4,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nikki/ai/semantic_index.dart';
+import 'package:nikki/ai/semantic_store.dart';
 import 'package:nikki/backup/backup_backend.dart';
 import 'package:nikki/backup/backup_service.dart';
 import 'package:nikki/backup/backup_state.dart';
@@ -153,6 +155,38 @@ void main() {
     expect(r.outcome, BackupOutcome.success);
     expect(r.uploaded, 2);
   });
+
+  test(
+    'the semantic index is never uploaded and does not make a run pending',
+    () async {
+      await addNote('a');
+      // The service root is the application support directory.
+      final index = SemanticStore(root: root, dek: () => vault.dek);
+      await index.load(modelId: 'm', dims: 2);
+      Future<void> writeIndex(String hash) async {
+        await index.put(
+          'n',
+          IndexedNote(contentHash: hash, chunks: [Float32List(2)]),
+        );
+        await index.flush();
+      }
+
+      await writeIndex('1');
+      expect(
+        File('${root.path}/${SemanticStore.fileName}').existsSync(),
+        isTrue,
+      );
+      var r = await service.runBackup();
+      expect(r.uploaded, 2);
+      await writeIndex('2');
+      r = await service.runBackup();
+      expect(r.uploaded, 0);
+      expect(
+        backend.files.keys,
+        isNot(contains(contains(SemanticStore.fileName))),
+      );
+    },
+  );
 
   test('two concurrent runBackup calls put each file once', () async {
     await addNote('a');
