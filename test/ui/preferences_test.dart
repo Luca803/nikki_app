@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nikki/ai/ai_service.dart';
 import 'package:nikki/ui/preferences.dart';
 import 'package:nikki/ui/services.dart';
 import 'package:nikki/vault/secret_store.dart';
@@ -99,5 +100,36 @@ void main() {
     final n = c.read(displayPrefsProvider.notifier);
     await expectLater(n.setLanguage(AppLanguage.english), throwsStateError);
     expect(c.read(displayPrefsProvider).language, AppLanguage.english);
+  });
+
+  group('smart search prefs', () {
+    test('defaults: off, Wi-Fi only, no failures', () async {
+      final p = await SecretAiPrefsStore(MemorySecretStore()).load();
+      expect(p.enabled, isFalse);
+      expect(p.wifiOnly, isTrue);
+      expect(p.failures, 0);
+    });
+
+    test('round-trip', () async {
+      final secrets = MemorySecretStore();
+      await SecretAiPrefsStore(
+        secrets,
+      ).save(const AiPrefs(enabled: true, wifiOnly: false, failures: 2));
+      final p = await SecretAiPrefsStore(secrets).load();
+      expect(p.enabled, isTrue);
+      expect(p.wifiOnly, isFalse);
+      expect(p.failures, 2);
+    });
+
+    test('unknown values and a failing store give the defaults', () async {
+      final secrets = MemorySecretStore();
+      await secrets.write(smartSearchEnabledPrefKey, 'yes');
+      await secrets.write(smartSearchFailuresPrefKey, '-3');
+      final p = await SecretAiPrefsStore(secrets).load();
+      expect(p.enabled, isFalse);
+      expect(p.failures, 0);
+      final f = await SecretAiPrefsStore(_FailingStore()).load();
+      expect(f.enabled, isFalse);
+    });
   });
 }

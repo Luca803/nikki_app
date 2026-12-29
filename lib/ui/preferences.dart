@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../ai/ai_service.dart';
 import '../vault/secret_store.dart';
 import 'services.dart';
 
@@ -7,6 +8,12 @@ import 'services.dart';
 const languagePrefKey = 'nikki.pref.language';
 const dateFormatPrefKey = 'nikki.pref.date_format';
 const homeViewPrefKey = 'nikki.pref.home_view';
+
+/// Secret-store keys of smart search ([AiPrefs]): `true`/`false`, and a
+/// decimal count.
+const smartSearchEnabledPrefKey = 'nikki.pref.smart_search_enabled';
+const smartSearchWifiOnlyPrefKey = 'nikki.pref.smart_search_wifi_only';
+const smartSearchFailuresPrefKey = 'nikki.pref.smart_search_failures';
 
 enum AppLanguage { system, italian, english }
 
@@ -115,3 +122,42 @@ final displayPrefsProvider =
     NotifierProvider<DisplayPrefsController, DisplayPrefs>(
       DisplayPrefsController.new,
     );
+
+/// [AiPrefs] in the secret store, like the display preferences: missing or
+/// unknown values and a failing store give the defaults.
+class SecretAiPrefsStore implements AiPrefsStore {
+  SecretAiPrefsStore(this.secrets);
+
+  final SecretStore secrets;
+
+  @override
+  Future<AiPrefs> load() async {
+    Future<String?> read(String key) async {
+      try {
+        return await secrets.read(key);
+      } catch (_) {
+        return null;
+      }
+    }
+
+    const defaults = AiPrefs();
+    bool flag(String? v, bool fallback) => switch (v) {
+      'true' => true,
+      'false' => false,
+      _ => fallback,
+    };
+    final failures = int.tryParse(await read(smartSearchFailuresPrefKey) ?? '');
+    return AiPrefs(
+      enabled: flag(await read(smartSearchEnabledPrefKey), defaults.enabled),
+      wifiOnly: flag(await read(smartSearchWifiOnlyPrefKey), defaults.wifiOnly),
+      failures: failures == null || failures < 0 ? 0 : failures,
+    );
+  }
+
+  @override
+  Future<void> save(AiPrefs prefs) async {
+    await secrets.write(smartSearchEnabledPrefKey, '${prefs.enabled}');
+    await secrets.write(smartSearchWifiOnlyPrefKey, '${prefs.wifiOnly}');
+    await secrets.write(smartSearchFailuresPrefKey, '${prefs.failures}');
+  }
+}

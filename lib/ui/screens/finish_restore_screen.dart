@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 // Flutter's keyboard LockState clashes with ours.
@@ -72,7 +74,9 @@ class _FinishRestoreScreenState extends ConsumerState<FinishRestoreScreen> {
         if (!await s.backup.checkRemoteVault(backend)) {
           throw const BackupException(BackupErrorKind.notFound, 'no vault');
         }
-        // So that no queued update overwrites the restored organizer.
+        // So that no queued update overwrites the restored organizer; smart
+        // search writes tags too, so it stops until the organizer is back.
+        s.ai.onLocked();
         s.organizer.clear();
         try {
           await s.backup.restoreNotes(
@@ -91,6 +95,7 @@ class _FinishRestoreScreenState extends ConsumerState<FinishRestoreScreen> {
           // Or the next update would save over the file from an empty one.
           try {
             await s.organizer.load();
+            unawaited(s.ai.onUnlocked());
           } catch (_) {}
           rethrow;
         }
@@ -107,6 +112,8 @@ class _FinishRestoreScreenState extends ConsumerState<FinishRestoreScreen> {
       s.scheduler.notifyChanged();
       await s.notes.loadAll();
       await s.organizer.load();
+      // Indexes the restored notes (the index is never backed up).
+      unawaited(s.ai.onUnlocked());
     } on BackupException catch (e) {
       _fail(backupErrorMessage(l, e.kind, restoring: true));
       return;

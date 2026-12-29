@@ -197,6 +197,8 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
       await _repo.save(note);
       _saved = note;
       _persisted = true;
+      // Re-embeds it and recomputes its theme tags, debounced.
+      _services.ai.onNoteSaved(note);
       if (mounted) setState(() {});
     } catch (_) {
       _messenger
@@ -274,7 +276,10 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
     _deleted = true;
     await _chain;
     try {
-      if (_persisted) await _repo.delete(_saved!.id);
+      if (_persisted) {
+        await _repo.delete(_saved!.id);
+        _services.ai.onNoteDeleted(_saved!.id);
+      }
     } catch (_) {
       _deleted = false;
       _messenger?.showSnackBar(SnackBar(content: Text(_l.deleteFailed)));

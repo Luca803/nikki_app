@@ -1,8 +1,15 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../ai/ai_service.dart';
+import '../ai/embedder.dart';
+import '../ai/model_manager.dart';
+import '../ai/model_spec.dart';
+import '../ai/onnx_embedder.dart';
+import '../ai/semantic_store.dart';
 import '../backup/background.dart';
 import '../backup/backup_backend.dart';
 import '../backup/backup_scheduler.dart';
@@ -16,6 +23,7 @@ import '../organizer/organizer.dart';
 import '../organizer/organizer_store.dart';
 import '../vault/secret_store.dart';
 import '../vault/vault_service.dart';
+import 'preferences.dart';
 
 /// Opens a backend for an explicit [config] (used before the config is saved,
 /// for example by the restore screen). [onFirstFingerprint] receives the host
@@ -27,7 +35,7 @@ typedef ConnectBackend = Future<BackupBackend> Function(
 
 /// Every long-lived service of the app, built once per process.
 class AppServices {
-  AppServices({
+  AppServices._({
     required this.root,
     required this.secrets,
     required this.vault,
@@ -37,7 +45,55 @@ class AppServices {
     required this.scheduler,
     required this.sftp,
     required this.connectBackend,
+    required this.modelManager,
+    required this.semanticStore,
+    required this.ai,
   });
+
+  /// The smart-search services default to the real ones on [root]: the
+  /// EmbeddingGemma files under `models/`, `semantic.nikki`, the ONNX
+  /// embedder (or [embedder]) and the prefs in [secrets].
+  factory AppServices({
+    required Directory root,
+    required SecretStore secrets,
+    required VaultService vault,
+    required NoteRepository notes,
+    required OrganizerStore organizer,
+    required BackupService backup,
+    required BackupScheduler scheduler,
+    required SftpConfigStore sftp,
+    required ConnectBackend connectBackend,
+    ModelManager? modelManager,
+    SemanticStore? semanticStore,
+    Embedder? embedder,
+  }) {
+    final models =
+        modelManager ?? ModelManager(root: root, spec: embeddingGemma2Q4);
+    final semantic =
+        semanticStore ?? SemanticStore(root: root, dek: () => vault.dek);
+    return AppServices._(
+      root: root,
+      secrets: secrets,
+      vault: vault,
+      notes: notes,
+      organizer: organizer,
+      backup: backup,
+      scheduler: scheduler,
+      sftp: sftp,
+      connectBackend: connectBackend,
+      modelManager: models,
+      semanticStore: semantic,
+      ai: AiService(
+        notes: notes,
+        organizer: organizer,
+        semanticStore: semantic,
+        modelManager: models,
+        embedder: embedder ?? OnnxEmbedder(modelDir: models.modelDir),
+        prefs: SecretAiPrefsStore(secrets),
+        notifyBackup: scheduler.notifyChanged,
+      ),
+    );
+  }
 
   /// Real services: app support directory (the same root the background
   /// backup uses), Keystore-backed secrets and SFTP.
@@ -84,6 +140,9 @@ class AppServices {
   /// checks: a config without a pin reports [serverFingerprint] as first
   /// seen, a different pin fails with [BackupErrorKind.hostKeyMismatch],
   /// and the backup service connects only with a saved config.
+  ///
+  /// Smart search uses [embedder] (default: a [FakeEmbedder]) and
+  /// [modelManager] (default: the real model's files under [root]).
   factory AppServices.inMemory({
     required Directory root,
     KdfParams kdf = const KdfParams(
@@ -94,6 +153,8 @@ class AppServices {
     Future<BackupBackend?> Function()? openBackend,
     String? serverFingerprint,
     Future<void> Function()? onChangeQueued,
+    Embedder? embedder,
+    ModelManager? modelManager,
   }) {
     final open = openBackend ?? () async => null;
     final secrets = MemorySecretStore();
@@ -149,6 +210,8 @@ class AppServices {
       ),
       sftp: sftp,
       connectBackend: connect,
+      modelManager: modelManager,
+      embedder: embedder ?? FakeEmbedder(),
     );
   }
 
@@ -175,6 +238,11 @@ class AppServices {
   final BackupScheduler scheduler;
   final SftpConfigStore sftp;
   final ConnectBackend connectBackend;
+  final ModelManager modelManager;
+
+  /// Local only, never backed up.
+  final SemanticStore semanticStore;
+  final AiService ai;
 }
 
 /// Overridden in `main` and in tests.
@@ -247,6 +315,8 @@ class LockController extends Notifier<LockState> {
       return;
     }
     state = LockState.unlocked;
+    // In the background; never fails or delays the unlock.
+    unawaited(s.ai.onUnlocked());
   }
 
   final List<Future<void> Function()> _flushHooks = [];
@@ -274,14 +344,19 @@ class LockController extends Notifier<LockState> {
     lock();
   }
 
-  /// Drops the DEK, the decrypted notes and the organizer. Safe in any state;
-  /// also cancels a [markUnlocked] in progress.
+  /// Drops the DEK, the decrypted notes, the organizer and the semantic
+  /// index, and stops the model. Safe in any state; also cancels a
+  /// [markUnlocked] in progress.
   void lock() {
     _generation++;
     final s = _services;
     s.vault.lock();
     s.notes.clear();
     s.organizer.clear();
+    // In the same turn as the vault lock: the stores must not act on the
+    // zero-filled DEK.
+    s.semanticStore.clear();
+    s.ai.onLocked();
     if (state == LockState.unlocked) state = LockState.locked;
   }
 }
@@ -334,6 +409,25 @@ final organizerProvider = StreamProvider<Organizer>((ref) async* {
     yield store.current;
   }
 });
+
+/// Smart search status; re-emits on every change.
+final aiStatusProvider = StreamProvider<AiStatus>((ref) async* {
+  final ai = ref.watch(appServicesProvider).ai;
+  yield ai.current;
+  yield* ai.status;
+});
+
+/// Note ids close in meaning to a query, best first; see
+/// [AiService.searchByMeaning]. Empty while the model is not ready.
+typedef SemanticSearch = Future<List<String>> Function(
+  String query, {
+  required Set<String> exclude,
+  required bool Function(String id) passesFilters,
+});
+
+final semanticSearchProvider = Provider<SemanticSearch>(
+  (ref) => ref.watch(appServicesProvider).ai.searchByMeaning,
+);
 
 /// A day the Diary tab should scroll to, set by another tab (for example a
 /// Statistics heatmap day) and cleared by the timeline once it has jumped.

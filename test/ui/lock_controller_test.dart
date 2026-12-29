@@ -1,8 +1,15 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nikki/ai/ai_service.dart';
+import 'package:nikki/ai/embedder.dart';
+import 'package:nikki/ai/model_manager.dart';
+import 'package:nikki/ai/model_spec.dart';
+import 'package:nikki/ui/preferences.dart';
 import 'package:nikki/notes/note.dart';
 import 'package:nikki/notes/note_repository.dart';
 import 'package:nikki/organizer/organizer.dart';
@@ -54,6 +61,8 @@ void main() {
   Future<void> setUpWith(
     NoteRepository Function(AppServices) repo, {
     OrganizerStore Function(AppServices)? organizer,
+    Embedder? embedder,
+    ModelManager Function(Directory root)? modelManager,
   }) async {
     root = await Directory.systemTemp.createTemp('nikki_lock_');
     final mem = AppServices.inMemory(root: root, kdf: testKdf);
@@ -67,6 +76,8 @@ void main() {
       scheduler: mem.scheduler,
       sftp: mem.sftp,
       connectBackend: mem.connectBackend,
+      embedder: embedder,
+      modelManager: modelManager?.call(mem.root),
     );
     await base.vault.create('123456');
     for (var i = 0; i < 20; i++) {
@@ -229,5 +240,74 @@ void main() {
 
     expect(base.organizer.current.favorites, {broken, other});
     expect(base.organizer.current.albums.single.noteIds, {broken});
+  });
+
+  group('smart search', () {
+    final file = Uint8List.fromList(List.generate(16, (i) => i));
+    final spec = ModelSpec(
+      id: 'test-model-v1',
+      dims: 256,
+      files: [
+        for (final name in ['model.onnx', 'model.onnx_data', 'tokenizer.json'])
+          ModelFile(
+            name: name,
+            url: 'https://127.0.0.1/$name',
+            size: file.length,
+            sha256: sha256.convert(file).toString(),
+          ),
+      ],
+    );
+
+    Future<void> setUpAi(Embedder embedder) async {
+      await setUpWith(
+        (s) => s.notes,
+        embedder: embedder,
+        modelManager: (root) => ModelManager(root: root, spec: spec),
+      );
+      final dir = base.modelManager.modelDir;
+      await dir.create(recursive: true);
+      for (final f in spec.files) {
+        await File('${dir.path}/${f.name}').writeAsBytes(file);
+      }
+      await File('${dir.path}/manifest.json').writeAsString('{}');
+      await SecretAiPrefsStore(base.secrets)
+          .save(const AiPrefs(enabled: true, wifiOnly: true));
+    }
+
+    test('unlock starts indexing; lock stops it in the same turn', () async {
+      final embedder = FakeEmbedder();
+      await setUpAi(embedder);
+      final c = container.read(lockProvider.notifier);
+      await c.markUnlocked();
+      expect(container.read(lockProvider), LockState.unlocked);
+      final deadline = DateTime.now().add(const Duration(seconds: 10));
+      while (base.ai.current.phase != AiPhase.ready) {
+        if (DateTime.now().isAfter(deadline)) fail('not indexed');
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      expect(base.semanticStore.current!.notes, hasLength(20));
+      expect(embedder.isRunning, isTrue);
+      c.lock();
+      expect(base.semanticStore.current, isNull);
+      expect(embedder.isRunning, isFalse);
+    });
+
+    test('a model that fails to load leaves the unlock alone', () async {
+      await setUpAi(FakeEmbedder(failStart: true));
+      final c = container.read(lockProvider.notifier);
+      await c.markUnlocked();
+      expect(container.read(lockProvider), LockState.unlocked);
+      expect(base.notes.notes, hasLength(20));
+      final deadline = DateTime.now().add(const Duration(seconds: 10));
+      while (base.ai.current.phase != AiPhase.error) {
+        if (DateTime.now().isAfter(deadline)) fail('no error');
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      c.lock();
+      await base.vault.unlock('123456');
+      await c.markUnlocked();
+      expect(container.read(lockProvider), LockState.unlocked);
+      expect(base.notes.notes, hasLength(20));
+    });
   });
 }
