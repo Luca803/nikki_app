@@ -1,0 +1,577 @@
+{
+ "source": "docs/superpowers/spike-embeddings (invented notes); themes outside the 8 dropped",
+ "notes": [
+  {
+   "id": "n01",
+   "words": 48,
+   "themes": [
+    "amore"
+   ]
+  },
+  {
+   "id": "n02",
+   "words": 44,
+   "themes": [
+    "lavoro",
+    "sonno",
+    "stress"
+   ]
+  },
+  {
+   "id": "n03",
+   "words": 46,
+   "themes": [
+    "famiglia"
+   ]
+  },
+  {
+   "id": "n04",
+   "words": 40,
+   "themes": [
+    "lavoro"
+   ]
+  },
+  {
+   "id": "n05",
+   "words": 40,
+   "themes": [
+    "salute"
+   ]
+  },
+  {
+   "id": "n06",
+   "words": 44,
+   "themes": [
+    "amicizia"
+   ]
+  },
+  {
+   "id": "n07",
+   "words": 34,
+   "themes": [
+    "sonno"
+   ]
+  },
+  {
+   "id": "n08",
+   "words": 40,
+   "themes": [
+    "famiglia"
+   ]
+  },
+  {
+   "id": "n09",
+   "words": 35,
+   "themes": []
+  },
+  {
+   "id": "n10",
+   "words": 104,
+   "themes": [
+    "lavoro"
+   ]
+  },
+  {
+   "id": "n11",
+   "words": 48,
+   "themes": [
+    "lavoro",
+    "stress"
+   ]
+  },
+  {
+   "id": "n12",
+   "words": 45,
+   "themes": [
+    "amicizia"
+   ]
+  },
+  {
+   "id": "n13",
+   "words": 36,
+   "themes": [
+    "salute"
+   ]
+  },
+  {
+   "id": "n14",
+   "words": 37,
+   "themes": [
+    "amicizia"
+   ]
+  },
+  {
+   "id": "n15",
+   "words": 49,
+   "themes": [
+    "crescita_personale"
+   ]
+  },
+  {
+   "id": "n16",
+   "words": 36,
+   "themes": []
+  },
+  {
+   "id": "n17",
+   "words": 36,
+   "themes": [
+    "famiglia"
+   ]
+  },
+  {
+   "id": "n18",
+   "words": 36,
+   "themes": [
+    "lavoro",
+    "salute",
+    "stress"
+   ]
+  },
+  {
+   "id": "n19",
+   "words": 38,
+   "themes": [
+    "amore"
+   ]
+  },
+  {
+   "id": "n20",
+   "words": 37,
+   "themes": [
+    "amore"
+   ]
+  },
+  {
+   "id": "n21",
+   "words": 37,
+   "themes": [
+    "famiglia",
+    "salute"
+   ]
+  },
+  {
+   "id": "n22",
+   "words": 34,
+   "themes": [
+    "lavoro"
+   ]
+  },
+  {
+   "id": "n23",
+   "words": 46,
+   "themes": [
+    "famiglia"
+   ]
+  },
+  {
+   "id": "n24",
+   "words": 36,
+   "themes": [
+    "crescita_personale"
+   ]
+  },
+  {
+   "id": "n25",
+   "words": 79,
+   "themes": [
+    "crescita_personale"
+   ]
+  },
+  {
+   "id": "n26",
+   "words": 43,
+   "themes": [
+    "sonno",
+    "stress"
+   ]
+  },
+  {
+   "id": "n27",
+   "words": 39,
+   "themes": [
+    "amicizia"
+   ]
+  },
+  {
+   "id": "n28",
+   "words": 41,
+   "themes": [
+    "salute"
+   ]
+  },
+  {
+   "id": "n29",
+   "words": 40,
+   "themes": [
+    "lavoro"
+   ]
+  },
+  {
+   "id": "n30",
+   "words": 38,
+   "themes": [
+    "famiglia"
+   ]
+  },
+  {
+   "id": "n31",
+   "words": 42,
+   "themes": [
+    "famiglia"
+   ]
+  },
+  {
+   "id": "n32",
+   "words": 41,
+   "themes": [
+    "amicizia"
+   ]
+  },
+  {
+   "id": "n33",
+   "words": 29,
+   "themes": []
+  },
+  {
+   "id": "n34",
+   "words": 38,
+   "themes": [
+    "lavoro"
+   ]
+  },
+  {
+   "id": "n35",
+   "words": 32,
+   "themes": [
+    "crescita_personale",
+    "salute"
+   ]
+  },
+  {
+   "id": "n36",
+   "words": 39,
+   "themes": [
+    "lavoro"
+   ]
+  },
+  {
+   "id": "n37",
+   "words": 38,
+   "themes": [
+    "amore"
+   ]
+  },
+  {
+   "id": "n38",
+   "words": 40,
+   "themes": [
+    "famiglia",
+    "sonno"
+   ]
+  },
+  {
+   "id": "n39",
+   "words": 35,
+   "themes": [
+    "stress"
+   ]
+  },
+  {
+   "id": "n40",
+   "words": 34,
+   "themes": [
+    "salute"
+   ]
+  },
+  {
+   "id": "n41",
+   "words": 43,
+   "themes": [
+    "amicizia"
+   ]
+  },
+  {
+   "id": "n42",
+   "words": 37,
+   "themes": [
+    "salute"
+   ]
+  },
+  {
+   "id": "n43",
+   "words": 42,
+   "themes": [
+    "amore"
+   ]
+  },
+  {
+   "id": "n44",
+   "words": 38,
+   "themes": [
+    "crescita_personale"
+   ]
+  },
+  {
+   "id": "n45",
+   "words": 39,
+   "themes": [
+    "crescita_personale"
+   ]
+  },
+  {
+   "id": "n46",
+   "words": 40,
+   "themes": [
+    "lavoro"
+   ]
+  },
+  {
+   "id": "n47",
+   "words": 31,
+   "themes": []
+  },
+  {
+   "id": "n48",
+   "words": 37,
+   "themes": [
+    "sonno"
+   ]
+  },
+  {
+   "id": "n49",
+   "words": 32,
+   "themes": [
+    "famiglia"
+   ]
+  },
+  {
+   "id": "n50",
+   "words": 101,
+   "themes": [
+    "lavoro",
+    "salute",
+    "stress"
+   ]
+  },
+  {
+   "id": "n51",
+   "words": 39,
+   "themes": [
+    "amicizia"
+   ]
+  },
+  {
+   "id": "n52",
+   "words": 27,
+   "themes": [
+    "salute"
+   ]
+  },
+  {
+   "id": "n53",
+   "words": 38,
+   "themes": [
+    "amicizia"
+   ]
+  },
+  {
+   "id": "n54",
+   "words": 37,
+   "themes": [
+    "lavoro",
+    "stress"
+   ]
+  },
+  {
+   "id": "n55",
+   "words": 40,
+   "themes": [
+    "crescita_personale"
+   ]
+  },
+  {
+   "id": "n56",
+   "words": 38,
+   "themes": [
+    "amore"
+   ]
+  },
+  {
+   "id": "n57",
+   "words": 36,
+   "themes": []
+  },
+  {
+   "id": "n58",
+   "words": 33,
+   "themes": [
+    "famiglia"
+   ]
+  },
+  {
+   "id": "n59",
+   "words": 303,
+   "themes": [
+    "lavoro",
+    "stress"
+   ]
+  },
+  {
+   "id": "n60",
+   "words": 306,
+   "themes": [
+    "crescita_personale"
+   ]
+  }
+ ],
+ "queries": [
+  {
+   "key": "query:0",
+   "expected": [
+    "n01",
+    "n31",
+    "n51"
+   ]
+  },
+  {
+   "key": "query:1",
+   "expected": [
+    "n26",
+    "n02"
+   ]
+  },
+  {
+   "key": "query:2",
+   "expected": [
+    "n03",
+    "n44"
+   ]
+  },
+  {
+   "key": "query:3",
+   "expected": [
+    "n04"
+   ]
+  },
+  {
+   "key": "query:4",
+   "expected": [
+    "n05",
+    "n52"
+   ]
+  },
+  {
+   "key": "query:5",
+   "expected": [
+    "n06"
+   ]
+  },
+  {
+   "key": "query:6",
+   "expected": [
+    "n08"
+   ]
+  },
+  {
+   "key": "query:7",
+   "expected": [
+    "n09",
+    "n47",
+    "n32"
+   ]
+  },
+  {
+   "key": "query:8",
+   "expected": [
+    "n10",
+    "n29"
+   ]
+  },
+  {
+   "key": "query:9",
+   "expected": [
+    "n11"
+   ]
+  },
+  {
+   "key": "query:10",
+   "expected": [
+    "n13",
+    "n21"
+   ]
+  },
+  {
+   "key": "query:11",
+   "expected": [
+    "n16"
+   ]
+  },
+  {
+   "key": "query:12",
+   "expected": [
+    "n19"
+   ]
+  },
+  {
+   "key": "query:13",
+   "expected": [
+    "n37"
+   ]
+  },
+  {
+   "key": "query:14",
+   "expected": [
+    "n21"
+   ]
+  },
+  {
+   "key": "query:15",
+   "expected": [
+    "n24",
+    "n60"
+   ]
+  },
+  {
+   "key": "query:16",
+   "expected": [
+    "n50",
+    "n18"
+   ]
+  },
+  {
+   "key": "query:17",
+   "expected": [
+    "n35",
+    "n28",
+    "n07"
+   ]
+  },
+  {
+   "key": "query:18",
+   "expected": [
+    "n39"
+   ]
+  },
+  {
+   "key": "query:19",
+   "expected": [
+    "n41"
+   ]
+  },
+  {
+   "key": "query:20",
+   "expected": [
+    "n38"
+   ]
+  },
+  {
+   "key": "query:21",
+   "expected": [
+    "n46"
+   ]
+  }
+ ],
+ "labelKeyPrefix": "lab:desc:query:",
+ "noteKeyPrefix": "doc:"
+}
