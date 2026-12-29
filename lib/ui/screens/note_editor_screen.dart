@@ -303,7 +303,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
               onPressed: _persisted
                   ? () => updateOrganizer(
                       context,
-                      ref.read(appServicesProvider).organizer,
+                      ref.read(appServicesProvider),
                       (o) => o.setFavorite([note.id], !favorite),
                     )
                   : null,

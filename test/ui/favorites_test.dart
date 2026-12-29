@@ -1,11 +1,13 @@
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 // Flutter's keyboard LockState clashes with ours.
 import 'package:material_ui/material_ui.dart' hide LockState;
 import 'package:nikki/notes/note.dart';
 import 'package:nikki/organizer/organizer_store.dart';
+import 'package:nikki/ui/services.dart';
 
 import 'flow_helpers.dart';
 
@@ -38,11 +40,16 @@ Future<void> openFavorites(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// Taps [finder] and waits for the organizer write it starts.
+/// Taps [finder] and waits for the organizer write it starts, then cancels
+/// the backup run that the write queues.
 Future<void> tapAndSave(WidgetTester tester, Finder finder) async {
   await tester.tap(finder);
   await settleIo(tester);
   await tester.pumpAndSettle();
+  ProviderScope.containerOf(tester.element(find.byType(Navigator).first))
+      .read(appServicesProvider)
+      .scheduler
+      .dispose();
 }
 
 /// The system back button.
@@ -142,8 +149,10 @@ void main() {
   testWidgets('a mixed selection adds the missing hearts', (tester) async {
     final app = await startWithFavorites(tester, [older]);
     await tester.longPress(card(older));
+    await tester.pumpAndSettle();
     await tester.tap(card(newer));
     await tester.pumpAndSettle();
+    expect(find.text('2 selected'), findsOneWidget);
     await tapAndSave(tester, find.byTooltip('Add to favorites'));
     expect(app.services.organizer.current.favorites, {older.id, newer.id});
   });
@@ -239,8 +248,15 @@ void main() {
     expect(tileCount('0'), findsOneWidget);
   });
 
-  testWidgets('a failed heart save shows the generic error', (tester) async {
-    final app = await startUnlocked(tester, notes: [older]);
+  testWidgets('a failed heart save shows an error and queues no backup', (
+    tester,
+  ) async {
+    var queued = 0;
+    final app = await startUnlocked(
+      tester,
+      notes: [older],
+      onChangeQueued: () async => queued++,
+    );
     // A directory in the way of the organizer file makes the write fail.
     Directory('${app.root.path}/${OrganizerStore.fileName}').createSync();
     await tester.longPress(card(older));
@@ -251,6 +267,98 @@ void main() {
       findsOneWidget,
     );
     expect(heartOn(older), findsNothing);
+    expect(find.text('1 selected'), findsOneWidget);
+    expect(queued, 0);
+  });
+
+  testWidgets('every heart write queues a backup', (tester) async {
+    var queued = 0;
+    final app = await startUnlocked(
+      tester,
+      notes: [older],
+      onChangeQueued: () async => queued++,
+    );
+    await tester.longPress(card(older));
+    await tester.pumpAndSettle();
+    await tapAndSave(tester, find.byTooltip('Add to favorites'));
+    expect(queued, 1);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(card(older));
+    await tester.pumpAndSettle();
+    await tapAndSave(tester, editorHeart);
+    expect(queued, 2);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tester.longPress(card(older));
+    await tester.pumpAndSettle();
+    await tapAndSave(tester, find.byTooltip('Add to favorites'));
+    await tester.tap(find.byTooltip('Close'));
+    await openFavorites(tester);
+    await tester.longPress(card(older));
+    await tester.pumpAndSettle();
+    await tapAndSave(tester, find.byTooltip('Remove from favorites'));
+    expect(queued, 4);
+    cancelQueuedBackup(app);
+  });
+
+  testWidgets('a favorite that left and came back is not selected', (
+    tester,
+  ) async {
+    final app = await startWithFavorites(tester, [older, newer]);
+    await openFavorites(tester);
+    await tester.longPress(card(older));
+    await tester.pumpAndSettle();
+    await tester.tap(card(newer));
+    await tester.pumpAndSettle();
+    expect(find.text('2 selected'), findsOneWidget);
+
+    Future<void> setOlder(bool favorite) async {
+      await tester.runAsync(
+        () => app.services.organizer.update(
+          (o) => o.setFavorite([older.id], favorite),
+        ),
+      );
+      await settleIo(tester, rounds: 3);
+      await tester.pumpAndSettle();
+    }
+
+    await setOlder(false);
+    expect(find.text('1 selected'), findsOneWidget);
+    await setOlder(true);
+    expect(card(older), findsOneWidget);
+    expect(find.text('1 selected'), findsOneWidget);
+  });
+
+  testWidgets('a note that left and came back to the results is not selected', (
+    tester,
+  ) async {
+    final app = await startUnlocked(tester, notes: [older, newer]);
+    await tester.tap(find.byTooltip('Search'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('search-field')), 'er');
+    await tester.pumpAndSettle();
+    await tester.longPress(card(older));
+    await tester.pumpAndSettle();
+    await tester.tap(card(newer));
+    await tester.pumpAndSettle();
+    expect(find.text('2 selected'), findsOneWidget);
+
+    Future<void> rename(String title) async {
+      await tester.runAsync(
+        () => app.services.notes.save(older.copyWith(title: title)),
+      );
+      await settleIo(tester, rounds: 3);
+      await tester.pumpAndSettle();
+    }
+
+    await rename('Gone');
+    expect(card(older), findsNothing);
+    expect(find.text('1 selected'), findsOneWidget);
+    await rename('Older');
+    expect(card(older), findsOneWidget);
     expect(find.text('1 selected'), findsOneWidget);
   });
 

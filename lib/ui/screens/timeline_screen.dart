@@ -193,7 +193,7 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen> {
           ),
           onPressed: () => updateOrganizer(
             context,
-            ref.read(appServicesProvider).organizer,
+            ref.read(appServicesProvider),
             (o) => o.setFavorite(ids, !allFavorites),
           ),
         ),
@@ -250,14 +250,10 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen> {
   }
 
   Widget _results(
-    List<Note> notes,
+    List<Note> found,
     Organizer? organizer,
     Set<String> selected,
   ) {
-    final found = [
-      for (final g in groupByEntryDate(searchNotes(notes, _query.text)))
-        ...g.notes.reversed,
-    ];
     if (found.isEmpty) {
       return Center(
         child: Text(
@@ -281,8 +277,17 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen> {
     final view = ref.watch(displayPrefsProvider).homeView;
     final reading = view == HomeView.reading;
     final organizer = ref.watch(organizerProvider).value;
-    // A selected note may have been deleted since.
-    final selected = _selected.intersection({for (final n in notes) n.id});
+    // The search results, newest first; null when not searching.
+    final found = !reading && _searching
+        ? [
+            for (final g in groupByEntryDate(searchNotes(notes, _query.text)))
+              ...g.notes.reversed,
+          ]
+        : null;
+    // A note that left the view is no longer selected, even if it returns.
+    final visible = {for (final n in found ?? notes) n.id};
+    _selected.retainAll(visible);
+    final selected = {..._selected};
     final selecting = selected.isNotEmpty;
     return PopScope(
       canPop: !selecting && (reading || !_searching),
@@ -305,8 +310,8 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen> {
                 newestFirst: _newestFirst,
                 onOpen: _openNote,
               )
-            : _searching
-            ? _results(notes, organizer, selected)
+            : found != null
+            ? _results(found, organizer, selected)
             : _timeline(groups, organizer, selected),
         floatingActionButton: selecting
             ? null

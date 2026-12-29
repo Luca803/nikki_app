@@ -32,7 +32,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
   Future<void> _remove(Set<String> ids) async {
     final removed = await updateOrganizer(
       context,
-      ref.read(appServicesProvider).organizer,
+      ref.read(appServicesProvider),
       (o) => o.setFavorite(ids, false),
     );
     if (removed && mounted) _clearSelection();
@@ -49,8 +49,9 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
       ))
         ...g.notes.reversed,
     ];
-    // A selected note may have left the list since.
-    final selected = _selected.intersection({for (final n in favorites) n.id});
+    // A note that left the list is no longer selected, even if it returns.
+    _selected.retainAll({for (final n in favorites) n.id});
+    final selected = {..._selected};
     final selecting = selected.isNotEmpty;
     return PopScope(
       canPop: !selecting,
