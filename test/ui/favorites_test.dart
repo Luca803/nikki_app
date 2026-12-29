@@ -100,7 +100,7 @@ void main() {
     // A heart change writes no note file.
     expect(noteFiles(app), before);
     await openTab(tester, 'albums');
-    expect(tileCount('1'), findsOneWidget);
+    expect(tileCount('1 note'), findsOneWidget);
   });
 
   testWidgets('the editor heart waits for a new note to be saved', (
@@ -245,7 +245,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(card(older), findsNothing);
     await back(tester);
-    expect(tileCount('0'), findsOneWidget);
+    expect(tileCount('0 notes'), findsOneWidget);
   });
 
   testWidgets('a failed heart save shows an error and queues no backup', (

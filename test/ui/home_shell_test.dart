@@ -57,7 +57,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(of: favoritesTile, matching: find.text('1')),
+      find.descendant(of: favoritesTile, matching: find.text('1 note')),
       findsOneWidget,
     );
     expect(timeline(), findsNothing);

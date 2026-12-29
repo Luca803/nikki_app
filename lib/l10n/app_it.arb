@@ -177,5 +177,21 @@
   "selectedCount": "{count} selezionate",
   "addToFavorites": "Aggiungi alle preferite",
   "removeFromFavorites": "Togli dalle preferite",
-  "favoritesEmpty": "Tocca il cuore su una nota per trovarla qui."
+  "favoritesEmpty": "Tocca il cuore su una nota per trovarla qui.",
+  "newAlbum": "Nuovo album",
+  "editAlbum": "Modifica",
+  "deleteAlbum": "Elimina album",
+  "deleteAlbumBody": "Le note non verranno eliminate.",
+  "albumName": "Nome dell'album",
+  "addToAlbum": "Aggiungi ad album",
+  "removeFromAlbum": "Togli dall'album",
+  "addNotes": "Aggiungi note",
+  "allNotes": "Tutte le note",
+  "aPeriod": "Un periodo",
+  "chooseNotes": "Scegli le note",
+  "from": "Dal",
+  "to": "Al",
+  "albumEmpty": "Ancora nessuna nota in questo album.",
+  "noteCount": "{count, plural, =1{1 nota} other{{count} note}}",
+  "albumColor": "Colore {number}"
 }

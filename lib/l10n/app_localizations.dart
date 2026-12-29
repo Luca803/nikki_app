@@ -1166,6 +1166,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap the heart on a note to find it here.'**
   String get favoritesEmpty;
+
+  /// No description provided for @newAlbum.
+  ///
+  /// In en, this message translates to:
+  /// **'New album'**
+  String get newAlbum;
+
+  /// No description provided for @editAlbum.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get editAlbum;
+
+  /// No description provided for @deleteAlbum.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete album'**
+  String get deleteAlbum;
+
+  /// No description provided for @deleteAlbumBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The notes will not be deleted.'**
+  String get deleteAlbumBody;
+
+  /// No description provided for @albumName.
+  ///
+  /// In en, this message translates to:
+  /// **'Album name'**
+  String get albumName;
+
+  /// No description provided for @addToAlbum.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to album'**
+  String get addToAlbum;
+
+  /// No description provided for @removeFromAlbum.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from album'**
+  String get removeFromAlbum;
+
+  /// No description provided for @addNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Add notes'**
+  String get addNotes;
+
+  /// No description provided for @allNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'All notes'**
+  String get allNotes;
+
+  /// No description provided for @aPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'A period'**
+  String get aPeriod;
+
+  /// No description provided for @chooseNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose notes'**
+  String get chooseNotes;
+
+  /// No description provided for @from.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get from;
+
+  /// No description provided for @to.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get to;
+
+  /// No description provided for @albumEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No notes in this album yet.'**
+  String get albumEmpty;
+
+  /// No description provided for @noteCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 note} other{{count} notes}}'**
+  String noteCount(int count);
+
+  /// No description provided for @albumColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Color {number}'**
+  String albumColor(int number);
 }
 
 class _AppLocalizationsDelegate

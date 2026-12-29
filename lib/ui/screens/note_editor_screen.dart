@@ -16,6 +16,7 @@ import '../organizer_update.dart';
 import '../preferences.dart';
 import '../services.dart';
 import '../theme.dart';
+import '../widgets/album_picker_sheet.dart';
 import '../widgets/day_calendar.dart';
 
 const _saveDelay = Duration(seconds: 1);
@@ -25,16 +26,20 @@ const _saveDelay = Duration(seconds: 1);
 /// Changes are saved 1 s after the last edit, when leaving the screen and
 /// when the app goes to the background. A new note is first saved once it
 /// has some text; a new note left empty is never saved.
+///
+/// With [albumId], the note is added to that album once first saved.
 class NoteEditorScreen extends ConsumerStatefulWidget {
-  const NoteEditorScreen({super.key, required this.id});
+  const NoteEditorScreen({super.key, required this.id, this.albumId});
 
   final String id;
+  final String? albumId;
 
   @override
   ConsumerState<NoteEditorScreen> createState() => _NoteEditorScreenState();
 }
 
 class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
+  late final AppServices _services;
   late final NoteRepository _repo;
 
   /// The last saved version (for a new note not yet saved: the in-memory
@@ -69,7 +74,8 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
   @override
   void initState() {
     super.initState();
-    _repo = ref.read(appServicesProvider).notes;
+    _services = ref.read(appServicesProvider);
+    _repo = _services.notes;
     if (widget.id == 'new') {
       _saved = Note.create();
     } else {
@@ -186,6 +192,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
       entryDate: date,
       updatedAt: DateTime.now().toUtc(),
     );
+    final firstSave = !_persisted;
     try {
       await _repo.save(note);
       _saved = note;
@@ -195,6 +202,18 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
       _messenger
         ?..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(_l.saveFailed)));
+      return;
+    }
+    final albumId = widget.albumId;
+    if (firstSave && albumId != null) {
+      // The screen may be gone already (saved on leaving).
+      await saveOrganizerChange(
+        _services,
+        (o) => o.addToAlbum(albumId, [note.id]),
+        onError: () => _messenger
+          ?..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(_l.errorGeneric))),
+      );
     }
   }
 
@@ -311,6 +330,12 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
             PopupMenuButton<void>(
               tooltip: l.moreOptions,
               itemBuilder: (_) => [
+                PopupMenuItem<void>(
+                  // Only a saved note can be in an album.
+                  enabled: _persisted,
+                  onTap: () => showAlbumPickerSheet(context, ref, {note.id}),
+                  child: Text(l.addToAlbum),
+                ),
                 PopupMenuItem<void>(
                   onTap: _confirmDelete,
                   child: Text(l.delete),

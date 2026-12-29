@@ -302,5 +302,35 @@
   },
   "addToFavorites": "Add to favorites",
   "removeFromFavorites": "Remove from favorites",
-  "favoritesEmpty": "Tap the heart on a note to find it here."
+  "favoritesEmpty": "Tap the heart on a note to find it here.",
+  "newAlbum": "New album",
+  "editAlbum": "Edit",
+  "deleteAlbum": "Delete album",
+  "deleteAlbumBody": "The notes will not be deleted.",
+  "albumName": "Album name",
+  "addToAlbum": "Add to album",
+  "removeFromAlbum": "Remove from album",
+  "addNotes": "Add notes",
+  "allNotes": "All notes",
+  "aPeriod": "A period",
+  "chooseNotes": "Choose notes",
+  "from": "From",
+  "to": "To",
+  "albumEmpty": "No notes in this album yet.",
+  "noteCount": "{count, plural, =1{1 note} other{{count} notes}}",
+  "@noteCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "albumColor": "Color {number}",
+  "@albumColor": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  }
 }

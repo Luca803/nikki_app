@@ -11,6 +11,21 @@ class NikkiColors {
   static const textDim = Color(0xFF8A8F98);
   static const accent = Color(0xFFE0B15C);
   static const danger = Color(0xFFE5484D);
+
+  /// Album tile backgrounds, indexed by `Album.color`: muted, deep tones
+  /// that sit on the dark background and keep white text readable.
+  static const albumPalette = [
+    Color(0xFF9C4A3A), // terracotta
+    Color(0xFF8A6420), // ochre
+    Color(0xFF5E6B2E), // olive
+    Color(0xFF2F6B4F), // forest
+    Color(0xFF1F6B6E), // teal
+    Color(0xFF2F5D8C), // ocean
+    Color(0xFF4A4F9A), // indigo
+    Color(0xFF6E4A8E), // plum
+    Color(0xFF9A3F66), // rose
+    Color(0xFF4E5964), // slate
+  ];
 }
 
 /// Material 3 dark theme; Nikki has no light theme.

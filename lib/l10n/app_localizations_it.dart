@@ -613,4 +613,62 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get favoritesEmpty => 'Tocca il cuore su una nota per trovarla qui.';
+
+  @override
+  String get newAlbum => 'Nuovo album';
+
+  @override
+  String get editAlbum => 'Modifica';
+
+  @override
+  String get deleteAlbum => 'Elimina album';
+
+  @override
+  String get deleteAlbumBody => 'Le note non verranno eliminate.';
+
+  @override
+  String get albumName => 'Nome dell\'album';
+
+  @override
+  String get addToAlbum => 'Aggiungi ad album';
+
+  @override
+  String get removeFromAlbum => 'Togli dall\'album';
+
+  @override
+  String get addNotes => 'Aggiungi note';
+
+  @override
+  String get allNotes => 'Tutte le note';
+
+  @override
+  String get aPeriod => 'Un periodo';
+
+  @override
+  String get chooseNotes => 'Scegli le note';
+
+  @override
+  String get from => 'Dal';
+
+  @override
+  String get to => 'Al';
+
+  @override
+  String get albumEmpty => 'Ancora nessuna nota in questo album.';
+
+  @override
+  String noteCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count note',
+      one: '1 nota',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String albumColor(int number) {
+    return 'Colore $number';
+  }
 }

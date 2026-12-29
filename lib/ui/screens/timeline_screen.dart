@@ -9,11 +9,12 @@ import '../../notes/note.dart';
 import '../../notes/search.dart';
 import '../../organizer/organizer.dart';
 import '../dates.dart';
-import '../organizer_update.dart';
 import '../preferences.dart';
 import '../services.dart';
 import '../theme.dart';
+import '../widgets/album_picker_sheet.dart';
 import '../widgets/day_calendar.dart';
+import '../widgets/note_selection.dart';
 import '../widgets/selection_app_bar.dart';
 import 'note_preview.dart';
 import 'reading_view.dart';
@@ -40,14 +41,13 @@ class _NoteItem extends _Item {
   final Note note;
 }
 
-class _TimelineScreenState extends ConsumerState<TimelineScreen> {
+class _TimelineScreenState extends ConsumerState<TimelineScreen>
+    with NoteSelection {
   final _scroll = ItemScrollController();
   final _query = TextEditingController();
   bool _searching = false;
   // Session-only; not persisted.
   bool _newestFirst = false;
-  // Selection mode is on while this is not empty.
-  final Set<String> _selected = {};
 
   @override
   void dispose() {
@@ -56,12 +56,6 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen> {
   }
 
   void _openNote(String id) => context.push('/note/$id');
-
-  void _toggle(String id) => setState(() {
-    if (!_selected.remove(id)) _selected.add(id);
-  });
-
-  void _clearSelection() => setState(_selected.clear);
 
   void _startSearch() => setState(() => _searching = true);
 
@@ -177,42 +171,30 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen> {
     );
   }
 
-  /// Adds the heart to [ids], or removes it when they all have it.
-  PreferredSizeWidget _selectionBar(Set<String> ids, Organizer? organizer) {
-    final l = AppLocalizations.of(context);
-    final allFavorites = ids.every((id) => organizer?.isFavorite(id) ?? false);
-    return SelectionAppBar(
-      count: ids.length,
-      onClose: _clearSelection,
-      actions: [
-        IconButton(
-          tooltip: allFavorites ? l.removeFromFavorites : l.addToFavorites,
-          icon: Icon(
-            allFavorites ? Icons.favorite : Icons.favorite_border,
-            color: NikkiColors.accent,
+  PreferredSizeWidget _selectionBar(Set<String> ids, Organizer? organizer) =>
+      SelectionAppBar(
+        count: ids.length,
+        onClose: clearSelection,
+        actions: [
+          favoriteAction(ids, organizer),
+          IconButton(
+            tooltip: AppLocalizations.of(context).addToAlbum,
+            icon: const Icon(Icons.photo_album_outlined),
+            onPressed: () => showAlbumPickerSheet(context, ref, ids),
           ),
-          onPressed: () => updateOrganizer(
-            context,
-            ref.read(appServicesProvider),
-            (o) => o.setFavorite(ids, !allFavorites),
-          ),
-        ),
-      ],
-    );
-  }
+        ],
+      );
 
   Widget _card(
     Note note,
     Organizer? organizer,
     Set<String> selected, {
     bool showDate = false,
-  }) => NoteCard(
-    note: note,
-    showDate: showDate,
+  }) => selectableCard(
+    note,
+    selected,
     favorite: organizer?.isFavorite(note.id) ?? false,
-    selected: selected.contains(note.id),
-    onTap: () => selected.isEmpty ? _openNote(note.id) : _toggle(note.id),
-    onLongPress: () => _toggle(note.id),
+    showDate: showDate,
   );
 
   Widget _timeline(
@@ -285,20 +267,11 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen> {
           ]
         : null;
     // A note that left the view is no longer selected, even if it returns.
-    final visible = {for (final n in found ?? notes) n.id};
-    _selected.retainAll(visible);
-    final selected = {..._selected};
+    final selected = visibleSelection([for (final n in found ?? notes) n.id]);
     final selecting = selected.isNotEmpty;
-    return PopScope(
-      canPop: !selecting && (reading || !_searching),
-      onPopInvokedWithResult: (didPop, _) {
-        if (didPop) return;
-        if (selecting) {
-          _clearSelection();
-        } else if (!reading && _searching) {
-          _closeSearch();
-        }
-      },
+    return selectionBackScope(
+      selecting: selecting,
+      onBack: !reading && _searching ? _closeSearch : null,
       child: Scaffold(
         key: const ValueKey('timeline'),
         appBar: selecting

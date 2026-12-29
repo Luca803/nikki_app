@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart' hide LockState;
 import 'l10n/app_localizations.dart';
 import 'ui/auto_lock.dart';
 import 'ui/preferences.dart';
+import 'ui/screens/album_screen.dart';
 import 'ui/screens/albums_screen.dart';
 import 'ui/screens/favorites_screen.dart';
 import 'ui/screens/finish_restore_screen.dart';
@@ -84,6 +85,11 @@ GoRouter buildRouter(
                     path: 'favorites',
                     builder: (_, _) => const FavoritesScreen(),
                   ),
+                  GoRoute(
+                    path: ':albumId',
+                    builder: (_, state) =>
+                        AlbumScreen(albumId: state.pathParameters['albumId']!),
+                  ),
                 ],
               ),
             ],
@@ -97,8 +103,10 @@ GoRouter buildRouter(
       ),
       GoRoute(
         path: '/note/:id',
-        builder: (_, state) =>
-            NoteEditorScreen(id: state.pathParameters['id']!),
+        builder: (_, state) => NoteEditorScreen(
+          id: state.pathParameters['id']!,
+          albumId: state.uri.queryParameters['album'],
+        ),
       ),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
       GoRoute(path: '/welcome', builder: (_, _) => const WelcomeScreen()),
