@@ -410,9 +410,14 @@ final organizerProvider = StreamProvider<Organizer>((ref) async* {
   }
 });
 
+/// Smart search, for the UI (tests put a fake here).
+final aiServiceProvider = Provider<AiService>(
+  (ref) => ref.watch(appServicesProvider).ai,
+);
+
 /// Smart search status; re-emits on every change.
 final aiStatusProvider = StreamProvider<AiStatus>((ref) {
-  final ai = ref.watch(appServicesProvider).ai;
+  final ai = ref.watch(aiServiceProvider);
   final out = StreamController<AiStatus>();
   // Subscribed before reading current, so no change falls in between.
   final sub = ai.status.listen(out.add);

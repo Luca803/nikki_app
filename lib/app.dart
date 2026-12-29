@@ -12,6 +12,7 @@ import 'ui/screens/favorites_screen.dart';
 import 'ui/screens/finish_restore_screen.dart';
 import 'ui/screens/home_shell.dart';
 import 'ui/screens/lock_screen.dart';
+import 'ui/screens/my_tags_screen.dart';
 import 'ui/screens/note_editor_screen.dart';
 import 'ui/screens/recover_screen.dart';
 import 'ui/screens/restore_screen.dart';
@@ -108,7 +109,13 @@ GoRouter buildRouter(
           albumId: state.uri.queryParameters['album'],
         ),
       ),
-      GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
+      GoRoute(
+        path: '/settings',
+        builder: (_, _) => const SettingsScreen(),
+        routes: [
+          GoRoute(path: 'tags', builder: (_, _) => const MyTagsScreen()),
+        ],
+      ),
       GoRoute(path: '/welcome', builder: (_, _) => const WelcomeScreen()),
       GoRoute(path: '/setup', builder: (_, _) => const SetupScreen()),
       GoRoute(path: '/restore', builder: (_, _) => const RestoreScreen()),

@@ -1418,6 +1418,294 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More'**
   String get heatmapMore;
+
+  /// No description provided for @sectionSmartSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart search and tags'**
+  String get sectionSmartSearch;
+
+  /// No description provided for @smartSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart search'**
+  String get smartSearch;
+
+  /// No description provided for @smartSearchSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by meaning and tag themes automatically.'**
+  String get smartSearchSubtitle;
+
+  /// No description provided for @smartSearchExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Find notes by meaning, not just by words, and get themes added to them automatically.'**
+  String get smartSearchExplanation;
+
+  /// No description provided for @smartSearchDownloadSize.
+  ///
+  /// In en, this message translates to:
+  /// **'It needs a one-time download of about {size} MB.'**
+  String smartSearchDownloadSize(int size);
+
+  /// No description provided for @smartSearchPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything happens on your phone: your notes never leave it.'**
+  String get smartSearchPrivacy;
+
+  /// No description provided for @downloadWifiOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Download on Wi-Fi only'**
+  String get downloadWifiOnly;
+
+  /// No description provided for @turnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get turnOn;
+
+  /// No description provided for @aiNeedsDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'The model is not downloaded yet.'**
+  String get aiNeedsDownload;
+
+  /// No description provided for @aiDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get aiDownload;
+
+  /// No description provided for @aiDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading {percent}%'**
+  String aiDownloading(int percent);
+
+  /// No description provided for @aiVerifying.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the download…'**
+  String get aiVerifying;
+
+  /// No description provided for @aiStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting ready…'**
+  String get aiStarting;
+
+  /// No description provided for @aiIndexing.
+  ///
+  /// In en, this message translates to:
+  /// **'Indexing {indexed} of {total}'**
+  String aiIndexing(int indexed, int total);
+
+  /// No description provided for @aiPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get aiPaused;
+
+  /// No description provided for @aiPausedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused at {indexed} of {total}'**
+  String aiPausedAt(int indexed, int total);
+
+  /// No description provided for @aiReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get aiReady;
+
+  /// No description provided for @aiPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get aiPause;
+
+  /// No description provided for @aiResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get aiResume;
+
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retry;
+
+  /// No description provided for @aiErrorNoWifi.
+  ///
+  /// In en, this message translates to:
+  /// **'No Wi-Fi. Connect and try again, or turn smart search off and on to allow mobile data.'**
+  String get aiErrorNoWifi;
+
+  /// No description provided for @aiErrorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'The download failed. Check your connection and try again.'**
+  String get aiErrorNetwork;
+
+  /// No description provided for @aiErrorCorrupt.
+  ///
+  /// In en, this message translates to:
+  /// **'The downloaded file was damaged. Try again.'**
+  String get aiErrorCorrupt;
+
+  /// No description provided for @aiErrorStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the model. Check the free space on your phone.'**
+  String get aiErrorStorage;
+
+  /// No description provided for @aiErrorModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart search couldn\'t run on this phone. Normal search still works.'**
+  String get aiErrorModel;
+
+  /// No description provided for @deleteModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete model and index'**
+  String get deleteModel;
+
+  /// No description provided for @deleteModelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete model and index?'**
+  String get deleteModelTitle;
+
+  /// No description provided for @deleteModelBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart search will be turned off. Your notes and tags stay. To use it again you\'ll have to download the model again.'**
+  String get deleteModelBody;
+
+  /// No description provided for @myTags.
+  ///
+  /// In en, this message translates to:
+  /// **'My tags'**
+  String get myTags;
+
+  /// No description provided for @myTagsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own tags, added by hand.'**
+  String get myTagsSubtitle;
+
+  /// No description provided for @noTagsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No tags yet. Create one, then add it to your notes.'**
+  String get noTagsYet;
+
+  /// No description provided for @newTag.
+  ///
+  /// In en, this message translates to:
+  /// **'New tag'**
+  String get newTag;
+
+  /// No description provided for @editTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename tag'**
+  String get editTag;
+
+  /// No description provided for @tagName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get tagName;
+
+  /// No description provided for @renameTagNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename tag {name}'**
+  String renameTagNamed(String name);
+
+  /// No description provided for @deleteTagNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete tag {name}'**
+  String deleteTagNamed(String name);
+
+  /// No description provided for @deleteTagTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the tag \"{name}\"?'**
+  String deleteTagTitle(String name);
+
+  /// No description provided for @deleteTagBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It will be removed from your notes. Notes are not deleted.'**
+  String get deleteTagBody;
+
+  /// No description provided for @tagNameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have a tag with this name.'**
+  String get tagNameTaken;
+
+  /// No description provided for @tagNameIsTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'This is already the name of a theme.'**
+  String get tagNameIsTheme;
+
+  /// No description provided for @themeLavoro.
+  ///
+  /// In en, this message translates to:
+  /// **'Work'**
+  String get themeLavoro;
+
+  /// No description provided for @themeSalute.
+  ///
+  /// In en, this message translates to:
+  /// **'Health'**
+  String get themeSalute;
+
+  /// No description provided for @themeFamiglia.
+  ///
+  /// In en, this message translates to:
+  /// **'Family'**
+  String get themeFamiglia;
+
+  /// No description provided for @themeCrescitaPersonale.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal growth'**
+  String get themeCrescitaPersonale;
+
+  /// No description provided for @themeSonno.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep'**
+  String get themeSonno;
+
+  /// No description provided for @themeAmicizia.
+  ///
+  /// In en, this message translates to:
+  /// **'Friendship'**
+  String get themeAmicizia;
+
+  /// No description provided for @themeAmore.
+  ///
+  /// In en, this message translates to:
+  /// **'Love'**
+  String get themeAmore;
+
+  /// No description provided for @themeStress.
+  ///
+  /// In en, this message translates to:
+  /// **'Stress'**
+  String get themeStress;
 }
 
 class _AppLocalizationsDelegate

@@ -776,4 +776,171 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get heatmapMore => 'More';
+
+  @override
+  String get sectionSmartSearch => 'Smart search and tags';
+
+  @override
+  String get smartSearch => 'Smart search';
+
+  @override
+  String get smartSearchSubtitle =>
+      'Search by meaning and tag themes automatically.';
+
+  @override
+  String get smartSearchExplanation =>
+      'Find notes by meaning, not just by words, and get themes added to them automatically.';
+
+  @override
+  String smartSearchDownloadSize(int size) {
+    return 'It needs a one-time download of about $size MB.';
+  }
+
+  @override
+  String get smartSearchPrivacy =>
+      'Everything happens on your phone: your notes never leave it.';
+
+  @override
+  String get downloadWifiOnly => 'Download on Wi-Fi only';
+
+  @override
+  String get turnOn => 'Turn on';
+
+  @override
+  String get aiNeedsDownload => 'The model is not downloaded yet.';
+
+  @override
+  String get aiDownload => 'Download';
+
+  @override
+  String aiDownloading(int percent) {
+    return 'Downloading $percent%';
+  }
+
+  @override
+  String get aiVerifying => 'Checking the download…';
+
+  @override
+  String get aiStarting => 'Getting ready…';
+
+  @override
+  String aiIndexing(int indexed, int total) {
+    return 'Indexing $indexed of $total';
+  }
+
+  @override
+  String get aiPaused => 'Paused';
+
+  @override
+  String aiPausedAt(int indexed, int total) {
+    return 'Paused at $indexed of $total';
+  }
+
+  @override
+  String get aiReady => 'Ready';
+
+  @override
+  String get aiPause => 'Pause';
+
+  @override
+  String get aiResume => 'Resume';
+
+  @override
+  String get retry => 'Retry';
+
+  @override
+  String get aiErrorNoWifi =>
+      'No Wi-Fi. Connect and try again, or turn smart search off and on to allow mobile data.';
+
+  @override
+  String get aiErrorNetwork =>
+      'The download failed. Check your connection and try again.';
+
+  @override
+  String get aiErrorCorrupt => 'The downloaded file was damaged. Try again.';
+
+  @override
+  String get aiErrorStorage =>
+      'Couldn\'t save the model. Check the free space on your phone.';
+
+  @override
+  String get aiErrorModel =>
+      'Smart search couldn\'t run on this phone. Normal search still works.';
+
+  @override
+  String get deleteModel => 'Delete model and index';
+
+  @override
+  String get deleteModelTitle => 'Delete model and index?';
+
+  @override
+  String get deleteModelBody =>
+      'Smart search will be turned off. Your notes and tags stay. To use it again you\'ll have to download the model again.';
+
+  @override
+  String get myTags => 'My tags';
+
+  @override
+  String get myTagsSubtitle => 'Your own tags, added by hand.';
+
+  @override
+  String get noTagsYet => 'No tags yet. Create one, then add it to your notes.';
+
+  @override
+  String get newTag => 'New tag';
+
+  @override
+  String get editTag => 'Rename tag';
+
+  @override
+  String get tagName => 'Name';
+
+  @override
+  String renameTagNamed(String name) {
+    return 'Rename tag $name';
+  }
+
+  @override
+  String deleteTagNamed(String name) {
+    return 'Delete tag $name';
+  }
+
+  @override
+  String deleteTagTitle(String name) {
+    return 'Delete the tag \"$name\"?';
+  }
+
+  @override
+  String get deleteTagBody =>
+      'It will be removed from your notes. Notes are not deleted.';
+
+  @override
+  String get tagNameTaken => 'You already have a tag with this name.';
+
+  @override
+  String get tagNameIsTheme => 'This is already the name of a theme.';
+
+  @override
+  String get themeLavoro => 'Work';
+
+  @override
+  String get themeSalute => 'Health';
+
+  @override
+  String get themeFamiglia => 'Family';
+
+  @override
+  String get themeCrescitaPersonale => 'Personal growth';
+
+  @override
+  String get themeSonno => 'Sleep';
+
+  @override
+  String get themeAmicizia => 'Friendship';
+
+  @override
+  String get themeAmore => 'Love';
+
+  @override
+  String get themeStress => 'Stress';
 }

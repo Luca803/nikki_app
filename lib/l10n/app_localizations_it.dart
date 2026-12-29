@@ -790,4 +790,172 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get heatmapMore => 'Più';
+
+  @override
+  String get sectionSmartSearch => 'Ricerca intelligente e tag';
+
+  @override
+  String get smartSearch => 'Ricerca intelligente';
+
+  @override
+  String get smartSearchSubtitle =>
+      'Cerca per significato e aggiunge i temi in automatico.';
+
+  @override
+  String get smartSearchExplanation =>
+      'Trova le note per significato, non solo per parole, e aggiunge loro i temi in automatico.';
+
+  @override
+  String smartSearchDownloadSize(int size) {
+    return 'Serve scaricare una sola volta circa $size MB.';
+  }
+
+  @override
+  String get smartSearchPrivacy =>
+      'Tutto avviene sul telefono: il testo delle note non esce mai da qui.';
+
+  @override
+  String get downloadWifiOnly => 'Scarica solo con il Wi-Fi';
+
+  @override
+  String get turnOn => 'Attiva';
+
+  @override
+  String get aiNeedsDownload => 'Il modello non è ancora stato scaricato.';
+
+  @override
+  String get aiDownload => 'Scarica';
+
+  @override
+  String aiDownloading(int percent) {
+    return 'Scaricamento $percent%';
+  }
+
+  @override
+  String get aiVerifying => 'Controllo del download…';
+
+  @override
+  String get aiStarting => 'Preparazione…';
+
+  @override
+  String aiIndexing(int indexed, int total) {
+    return 'Indicizzazione $indexed di $total';
+  }
+
+  @override
+  String get aiPaused => 'In pausa';
+
+  @override
+  String aiPausedAt(int indexed, int total) {
+    return 'In pausa a $indexed di $total';
+  }
+
+  @override
+  String get aiReady => 'Pronta';
+
+  @override
+  String get aiPause => 'Pausa';
+
+  @override
+  String get aiResume => 'Riprendi';
+
+  @override
+  String get retry => 'Riprova';
+
+  @override
+  String get aiErrorNoWifi =>
+      'Nessun Wi-Fi. Collegati e riprova, oppure disattiva e riattiva la ricerca intelligente per usare i dati mobili.';
+
+  @override
+  String get aiErrorNetwork =>
+      'Download non riuscito. Controlla la connessione e riprova.';
+
+  @override
+  String get aiErrorCorrupt => 'Il file scaricato era danneggiato. Riprova.';
+
+  @override
+  String get aiErrorStorage =>
+      'Impossibile salvare il modello. Controlla lo spazio libero sul telefono.';
+
+  @override
+  String get aiErrorModel =>
+      'La ricerca intelligente non è riuscita ad avviarsi su questo telefono. La ricerca normale funziona ancora.';
+
+  @override
+  String get deleteModel => 'Elimina modello e indice';
+
+  @override
+  String get deleteModelTitle => 'Eliminare modello e indice?';
+
+  @override
+  String get deleteModelBody =>
+      'La ricerca intelligente verrà disattivata. Note e tag restano. Per usarla di nuovo dovrai riscaricare il modello.';
+
+  @override
+  String get myTags => 'I miei tag';
+
+  @override
+  String get myTagsSubtitle => 'I tag creati da te, da aggiungere a mano.';
+
+  @override
+  String get noTagsYet =>
+      'Ancora nessun tag. Creane uno e aggiungilo alle tue note.';
+
+  @override
+  String get newTag => 'Nuovo tag';
+
+  @override
+  String get editTag => 'Rinomina tag';
+
+  @override
+  String get tagName => 'Nome';
+
+  @override
+  String renameTagNamed(String name) {
+    return 'Rinomina il tag $name';
+  }
+
+  @override
+  String deleteTagNamed(String name) {
+    return 'Elimina il tag $name';
+  }
+
+  @override
+  String deleteTagTitle(String name) {
+    return 'Eliminare il tag \"$name\"?';
+  }
+
+  @override
+  String get deleteTagBody =>
+      'Verrà tolto dalle note. Le note non vengono eliminate.';
+
+  @override
+  String get tagNameTaken => 'Hai già un tag con questo nome.';
+
+  @override
+  String get tagNameIsTheme => 'È già il nome di un tema.';
+
+  @override
+  String get themeLavoro => 'Lavoro';
+
+  @override
+  String get themeSalute => 'Salute';
+
+  @override
+  String get themeFamiglia => 'Famiglia';
+
+  @override
+  String get themeCrescitaPersonale => 'Crescita personale';
+
+  @override
+  String get themeSonno => 'Sonno';
+
+  @override
+  String get themeAmicizia => 'Amicizia';
+
+  @override
+  String get themeAmore => 'Amore';
+
+  @override
+  String get themeStress => 'Stress';
 }

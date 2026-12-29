@@ -16,6 +16,7 @@ import '../messages.dart';
 import '../preferences.dart';
 import '../services.dart';
 import '../theme.dart';
+import '../widgets/ai_settings_section.dart';
 import '../widgets/flow_scaffold.dart';
 import '../widgets/phrase_grid.dart';
 import '../widgets/sftp_form.dart';
@@ -24,7 +25,8 @@ enum _Mode { main, changePin, phrase, export }
 
 enum _PinStep { current, choose, confirm, working }
 
-/// Backup server, language, PIN, recovery phrase, auto-lock and export.
+/// Backup server, language, smart search, PIN, recovery phrase, auto-lock and
+/// export.
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
 
@@ -798,6 +800,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           .setDateFormat(v.single)
                           .catchError((Object _) {}),
                     ),
+                    heading(l.sectionSmartSearch),
+                    const AiSettingsSection(),
                     heading(l.sectionSecurity),
                     ListTile(
                       contentPadding: EdgeInsets.zero,

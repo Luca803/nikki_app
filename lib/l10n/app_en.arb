@@ -389,5 +389,108 @@
   "firstNote": "First note",
   "largestAlbum": "Largest album",
   "heatmapLess": "Less",
-  "heatmapMore": "More"
+  "heatmapMore": "More",
+  "sectionSmartSearch": "Smart search and tags",
+  "smartSearch": "Smart search",
+  "smartSearchSubtitle": "Search by meaning and tag themes automatically.",
+  "smartSearchExplanation": "Find notes by meaning, not just by words, and get themes added to them automatically.",
+  "smartSearchDownloadSize": "It needs a one-time download of about {size} MB.",
+  "@smartSearchDownloadSize": {
+    "placeholders": {
+      "size": {
+        "type": "int"
+      }
+    }
+  },
+  "smartSearchPrivacy": "Everything happens on your phone: your notes never leave it.",
+  "downloadWifiOnly": "Download on Wi-Fi only",
+  "turnOn": "Turn on",
+  "aiNeedsDownload": "The model is not downloaded yet.",
+  "aiDownload": "Download",
+  "aiDownloading": "Downloading {percent}%",
+  "@aiDownloading": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "aiVerifying": "Checking the download…",
+  "aiStarting": "Getting ready…",
+  "aiIndexing": "Indexing {indexed} of {total}",
+  "@aiIndexing": {
+    "placeholders": {
+      "indexed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "aiPaused": "Paused",
+  "aiPausedAt": "Paused at {indexed} of {total}",
+  "@aiPausedAt": {
+    "placeholders": {
+      "indexed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "aiReady": "Ready",
+  "aiPause": "Pause",
+  "aiResume": "Resume",
+  "retry": "Retry",
+  "aiErrorNoWifi": "No Wi-Fi. Connect and try again, or turn smart search off and on to allow mobile data.",
+  "aiErrorNetwork": "The download failed. Check your connection and try again.",
+  "aiErrorCorrupt": "The downloaded file was damaged. Try again.",
+  "aiErrorStorage": "Couldn't save the model. Check the free space on your phone.",
+  "aiErrorModel": "Smart search couldn't run on this phone. Normal search still works.",
+  "deleteModel": "Delete model and index",
+  "deleteModelTitle": "Delete model and index?",
+  "deleteModelBody": "Smart search will be turned off. Your notes and tags stay. To use it again you'll have to download the model again.",
+  "myTags": "My tags",
+  "myTagsSubtitle": "Your own tags, added by hand.",
+  "noTagsYet": "No tags yet. Create one, then add it to your notes.",
+  "newTag": "New tag",
+  "editTag": "Rename tag",
+  "tagName": "Name",
+  "renameTagNamed": "Rename tag {name}",
+  "@renameTagNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteTagNamed": "Delete tag {name}",
+  "@deleteTagNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteTagTitle": "Delete the tag \"{name}\"?",
+  "@deleteTagTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteTagBody": "It will be removed from your notes. Notes are not deleted.",
+  "tagNameTaken": "You already have a tag with this name.",
+  "tagNameIsTheme": "This is already the name of a theme.",
+  "themeLavoro": "Work",
+  "themeSalute": "Health",
+  "themeFamiglia": "Family",
+  "themeCrescitaPersonale": "Personal growth",
+  "themeSonno": "Sleep",
+  "themeAmicizia": "Friendship",
+  "themeAmore": "Love",
+  "themeStress": "Stress"
 }

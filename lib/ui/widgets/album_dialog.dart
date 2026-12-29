@@ -1,9 +1,9 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../organizer/organizer.dart';
 import '../theme.dart';
+import 'utf16_length_limit.dart';
 
 /// The emoji an album can have.
 const albumEmojis = [
@@ -92,7 +92,7 @@ class _AlbumDialogState extends State<_AlbumDialog> {
             textCapitalization: TextCapitalization.sentences,
             // Counted in UTF-16 code units, as the organizer checks it;
             // TextField.maxLength counts characters.
-            inputFormatters: [_Utf16LengthLimit(albumNameMaxLength)],
+            inputFormatters: [Utf16LengthLimit(albumNameMaxLength)],
             decoration: InputDecoration(
               labelText: l.albumName,
               counterText: '${_name.text.length}/$albumNameMaxLength',
@@ -181,18 +181,4 @@ class _Choice extends StatelessWidget {
       ),
     ),
   );
-}
-
-/// Rejects an edit that would make the text longer than [max] UTF-16 code
-/// units (so a pasted long name leaves the field as it was).
-class _Utf16LengthLimit extends TextInputFormatter {
-  _Utf16LengthLimit(this.max);
-
-  final int max;
-
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) => newValue.text.length > max ? oldValue : newValue;
 }
