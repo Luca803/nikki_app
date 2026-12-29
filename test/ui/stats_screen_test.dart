@@ -424,4 +424,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(AlbumScreen), findsOneWidget);
   });
+
+  testWidgets('chart labels shrink together at text scale 2', (tester) async {
+    await startStats(
+      tester,
+      notes: fixture(),
+      prefs: const DisplayPrefs(language: AppLanguage.italian),
+    );
+    tester.view
+      ..physicalSize = const Size(1080, 2340)
+      ..devicePixelRatio = 3;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await openStats(tester);
+    // The size the text is painted at, FittedBox transforms included. The
+    // chart's labels come after the heatmap's month labels.
+    double scale(String text) {
+      final f = find.text(text).last;
+      final p = tester.renderObject<RenderParagraph>(f);
+      return p.textScaler.scale(10) * tester.getRect(f).height / p.size.height;
+    }
+
+    for (final group in [
+      ['Notte', 'Pomeriggio', 'Sera'],
+      ['gen', 'mag', 'nov'],
+    ]) {
+      final first = scale(group.first);
+      for (final t in group.skip(1)) {
+        expect(scale(t), moreOrLessEquals(first, epsilon: 0.01), reason: t);
+      }
+    }
+  });
 }
