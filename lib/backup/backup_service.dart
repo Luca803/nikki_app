@@ -251,6 +251,9 @@ class BackupService {
   /// The files a run uploads, as (remote key, bytes): `vault.json` first,
   /// then every note in name order, then the organizer if there is one.
   /// Each file is read when it is reached.
+  ///
+  /// The organizer is left out while a restore is pending: the one on this
+  /// phone must not replace the backed-up one before that was restored.
   Stream<(String, Uint8List)> _localFiles() async* {
     final remote = await vault.readRemoteVault();
     yield (
@@ -275,7 +278,7 @@ class BackupService {
     }
 
     final organizer = _organizerFile;
-    if (await organizer.exists()) {
+    if (!await isRestorePending() && await organizer.exists()) {
       yield (OrganizerStore.fileName, await organizer.readAsBytes());
     }
   }
@@ -379,8 +382,10 @@ class BackupService {
   /// note, never cached. Notes that already exist locally are kept: when a
   /// restore is resumed they are either already downloaded or newer.
   ///
-  /// The organizer is then restored the same way if possible; failing to do
-  /// so does not fail the restore and is not counted in the report.
+  /// Then the remote organizer, if there is one that decrypts, replaces any
+  /// local one; it is not counted in the report. A missing (a 1.1 backup) or
+  /// undecryptable one is skipped. Any other error fails the restore, which
+  /// can then be resumed.
   Future<RestoreReport> restoreNotes(
     BackupBackend b,
     Uint8List Function() dek, {
@@ -434,23 +439,27 @@ class BackupService {
     return RestoreReport(restored: restored, skipped: skipped);
   }
 
-  /// Writes the remote organizer byte-identical if it decrypts and there is
-  /// no local one, and records its hash in [hashes].
+  /// Writes the remote organizer byte-identical over any local one if it
+  /// decrypts, and records its hash in [hashes]. Only a missing or
+  /// undecryptable remote organizer is skipped.
   Future<void> _restoreOrganizer(
     BackupBackend b,
     Uint8List Function() dek,
     Map<String, String> hashes,
   ) async {
+    final Uint8List bytes;
     try {
-      final bytes = await b.get(OrganizerStore.fileName);
-      await decodeOrganizer(bytes, dek());
-      final local = _organizerFile;
-      if (await local.exists()) return;
-      await writeAtomic(local, bytes);
-      hashes[OrganizerStore.fileName] = _hash(bytes);
-    } catch (_) {
-      // Absent (a 1.1 backup), undecryptable or not downloadable: the notes
-      // are restored all the same.
+      bytes = await b.get(OrganizerStore.fileName);
+    } on BackupException catch (e) {
+      if (e.kind == BackupErrorKind.notFound) return;
+      rethrow;
     }
+    try {
+      await decodeOrganizer(bytes, dek());
+    } on DecryptionFailed {
+      return;
+    }
+    await writeAtomic(_organizerFile, bytes);
+    hashes[OrganizerStore.fileName] = _hash(bytes);
   }
 }

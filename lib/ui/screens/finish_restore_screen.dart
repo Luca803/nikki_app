@@ -91,10 +91,12 @@ class _FinishRestoreScreenState extends ConsumerState<FinishRestoreScreen> {
       await s.sftp.save(
         fp == null ? config : config.copyWith(hostKeyFingerprint: fp),
       );
-      // Back up to the saved server (anything written since the restore).
-      s.scheduler.notifyChanged();
       await s.backup.clearRestorePending();
+      // Back up to the saved server (anything written since the restore).
+      // Queued once the marker is gone, so the run includes the organizer.
+      s.scheduler.notifyChanged();
       await s.notes.loadAll();
+      await s.organizer.load();
     } on BackupException catch (e) {
       _fail(backupErrorMessage(l, e.kind, restoring: true));
       return;
@@ -104,6 +106,8 @@ class _FinishRestoreScreenState extends ConsumerState<FinishRestoreScreen> {
     }
     if (!mounted) return;
     ref.invalidate(notesProvider);
+    // Loading does not emit a change.
+    ref.invalidate(organizerProvider);
     ref.read(restoreStatusProvider.notifier).set(RestoreStatus.none);
     context.go('/');
   }

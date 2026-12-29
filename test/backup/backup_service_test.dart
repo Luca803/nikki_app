@@ -695,6 +695,10 @@ void main() {
         }
 
         await run();
+        // After vault.json and the notes.
+        expect(backend.files.keys.first, 'vault.json');
+        expect(backend.files.keys.last, key);
+        expect(backend.files.keys, hasLength(3));
         await run();
         await store.update(
           (o) => o.addAlbum(name: 'Home', emoji: '🏠', color: 2),
@@ -752,7 +756,7 @@ void main() {
       expect((await BackupState.load(dir)).lastSuccess, isNotNull);
     });
 
-    test('restore keeps an existing local organizer', () async {
+    test('restore replaces a local organizer with the remote one', () async {
       await addNote('a');
       await addAlbum('Remote');
       await service.runBackup();
@@ -761,13 +765,14 @@ void main() {
       await store.update(
         (o) => o.addAlbum(name: 'Local', emoji: '🏠', color: 2),
       );
-      final local = File('${dir.path}/$key').readAsBytesSync();
 
       await s.restoreNotes(backend, () => v.dek);
-      expect(File('${dir.path}/$key').readAsBytesSync(), local);
-      // It differs from the remote copy, so the next run uploads it.
+      expect(File('${dir.path}/$key').readAsBytesSync(), backend.files[key]);
+      await store.load();
+      expect(store.current.albums.map((a) => a.name), ['Remote']);
+      backend.putCount = 0;
       await s.runBackup();
-      expect(backend.files[key], local);
+      expect(backend.putCount, 0);
     });
 
     test(
@@ -786,7 +791,8 @@ void main() {
       },
     );
 
-    test('restore succeeds when downloading the organizer fails', () async {
+    test('restore fails when downloading the organizer fails, and can be '
+        'resumed', () async {
       await addNote('a');
       await addAlbum('Trips');
       await service.runBackup();
@@ -797,10 +803,65 @@ void main() {
         }
       };
 
-      final report = await s.restoreNotes(backend, () => v.dek);
-      expect(report.restored, 1);
+      await expectLater(
+        s.restoreNotes(backend, () => v.dek),
+        throwsA(
+          isA<BackupException>().having(
+            (e) => e.kind,
+            'kind',
+            BackupErrorKind.network,
+          ),
+        ),
+      );
       expect(File('${dir.path}/$key').existsSync(), false);
-      expect((await BackupState.load(dir)).lastError, isNull);
+      expect((await BackupState.load(dir)).lastSuccess, isNull);
+
+      backend.onGet = null;
+      await s.restoreNotes(backend, () => v.dek);
+      final store = storeAt(dir, () => v.dek, () => {});
+      await store.load();
+      expect(store.current.albums.map((a) => a.name), ['Trips']);
+      expect((await BackupState.load(dir)).lastSuccess, isNotNull);
+    });
+
+    test('a failure writing the organizer fails the restore', () async {
+      await addNote('a');
+      await addAlbum('Trips');
+      await service.runBackup();
+      final (dir, v, s) = await freshDevice();
+      // A directory in the way of the file.
+      Directory('${dir.path}/$key').createSync();
+
+      await expectLater(
+        s.restoreNotes(backend, () => v.dek),
+        throwsA(isA<FileSystemException>()),
+      );
+      expect((await BackupState.load(dir)).lastSuccess, isNull);
+    });
+
+    test('the organizer is not uploaded while a restore is pending', () async {
+      await addNote('a');
+      await service.runBackup();
+      await addAlbum('Local');
+      backend.files[key] = Uint8List.fromList([1, 2, 3]);
+      await service.markRestorePending();
+
+      final r = await service.runBackup();
+      expect(r.outcome, BackupOutcome.success);
+      expect(r.uploaded, 0);
+      expect(backend.files[key], [1, 2, 3]);
+      // Nor does it count as something to upload.
+      final idle = BackupService(
+        root: root,
+        vault: vault,
+        openBackend: () async => backend,
+        configuredDestination: () async => backend.destination,
+      );
+      expect((await idle.runBackup()).outcome, BackupOutcome.upToDate);
+
+      await service.clearRestorePending();
+      expect((await idle.runBackup()).uploaded, 1);
+      expect(backend.files[key], File('${root.path}/$key').readAsBytesSync());
     });
   });
 }

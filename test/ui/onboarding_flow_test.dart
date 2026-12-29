@@ -8,6 +8,8 @@ import 'package:nikki/backup/backup_service.dart';
 import 'package:nikki/backup/sftp_config.dart';
 import 'package:nikki/notes/note.dart';
 import 'package:nikki/notes/note_repository.dart';
+import 'package:nikki/organizer/organizer.dart';
+import 'package:nikki/organizer/organizer_codec.dart';
 import 'package:nikki/ui/services.dart';
 import 'package:nikki/vault/secret_store.dart';
 import 'package:nikki/vault/vault_service.dart';
@@ -335,6 +337,7 @@ void main() {
       WidgetTester tester,
       MemoryBackend backend, {
       Future<void> Function()? onChangeQueued,
+      String? albumName,
     }) => startApp(
       tester,
       openBackend: () async => backend,
@@ -348,6 +351,12 @@ void main() {
           '111111',
         );
         await s.sftp.save(config);
+        if (albumName != null) {
+          backend.files['organizer.nikki'] = await encodeOrganizer(
+            Organizer.empty.addAlbum(name: albumName, emoji: '🌊', color: 1),
+            s.vault.dek,
+          );
+        }
         s.vault.lock();
       },
     );
@@ -375,6 +384,29 @@ void main() {
       expect(marked, isFalse);
       // The saved server gets a backup run.
       expect(queued, 1);
+      cancelQueuedBackup(app);
+    });
+
+    testWidgets('shows the organizer from the backup once finished', (
+      tester,
+    ) async {
+      final backend = MemoryBackend();
+      final app = await startInterrupted(tester, backend, albumName: 'Trips');
+      // Already listening, as a screen showing albums would be.
+      app.container.listen(organizerProvider, (_, _) {});
+      await enterPin(tester, '111111');
+      await pumpUntilFound(tester, find.text('Finish restoring'));
+      await tester.pumpAndSettle();
+      expect(app.services.organizer.current.albums, isEmpty);
+
+      await tester.tap(find.text('Finish restoring'));
+      await pumpUntilFound(tester, find.text('First'));
+      await tester.pumpAndSettle();
+      expect(app.services.organizer.current.albums.map((a) => a.name), [
+        'Trips',
+      ]);
+      final shown = app.container.read(organizerProvider).value;
+      expect(shown?.albums.map((a) => a.name), ['Trips']);
       cancelQueuedBackup(app);
     });
 
