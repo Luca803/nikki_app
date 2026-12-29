@@ -47,6 +47,14 @@ void main() {
     expect(normalizeForSearch(s), 'aeiou aeiou nc');
   });
 
+  test('normalizeForSearch handles a long mixed string', () {
+    const piece = 'Az09 @[`{ PERCHÉ Ωμ Д 🌊\n';
+    const folded = 'az09 @[`{ perche ωμ д 🌊\n';
+    final s = piece * 5000;
+    expect(normalizeForSearch(s).length, s.length);
+    expect(normalizeForSearch(s), folded * 5000);
+  });
+
   group('filters', () {
     final sea = note(title: 'Mare', year: 2025);
     final hill = note(title: 'Collina', year: 2026);

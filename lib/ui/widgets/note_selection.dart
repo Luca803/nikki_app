@@ -55,9 +55,11 @@ mixin NoteSelection<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     Set<String> selected, {
     bool favorite = false,
     bool showDate = false,
+    String? highlightQuery,
   }) => NoteCard(
     note: note,
     showDate: showDate,
+    highlightQuery: highlightQuery,
     favorite: favorite,
     selected: selected.contains(note.id),
     onTap: () => selected.isEmpty

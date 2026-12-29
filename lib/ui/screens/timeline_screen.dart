@@ -14,7 +14,9 @@ import '../services.dart';
 import '../theme.dart';
 import '../widgets/album_picker_sheet.dart';
 import '../widgets/day_calendar.dart';
+import '../widgets/highlighted_text.dart';
 import '../widgets/note_selection.dart';
+import '../widgets/search_filter_bar.dart';
 import '../widgets/selection_app_bar.dart';
 import 'note_preview.dart';
 import 'reading_view.dart';
@@ -46,6 +48,7 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
   final _scroll = ItemScrollController();
   final _query = TextEditingController();
   bool _searching = false;
+  SearchFilterState _filter = const SearchFilterState();
   // Session-only; not persisted.
   bool _newestFirst = false;
 
@@ -62,6 +65,7 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
   void _closeSearch() => setState(() {
     _searching = false;
     _query.clear();
+    _filter = const SearchFilterState();
   });
 
   Future<void> _openCalendar(List<DayGroup> groups) async {
@@ -98,7 +102,32 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
     }
   }
 
-  PreferredSizeWidget _appBar(List<DayGroup> groups, HomeView view) {
+  /// [_filter] without the album or year that no longer has a chip.
+  SearchFilterState _activeFilter(Organizer organizer, List<int> years) {
+    final albumId = _filter.albumId;
+    return SearchFilterState(
+      favorites: _filter.favorites,
+      albumId: albumId != null && organizer.albumById(albumId) != null
+          ? albumId
+          : null,
+      year: years.contains(_filter.year) ? _filter.year : null,
+    );
+  }
+
+  SearchFilters _searchFilters(SearchFilterState f, Organizer organizer) =>
+      SearchFilters(
+        favoriteIds: f.favorites ? organizer.favorites : null,
+        albumNoteIds: f.albumId == null
+            ? null
+            : organizer.albumById(f.albumId!)?.noteIds,
+        year: f.year,
+      );
+
+  PreferredSizeWidget _appBar(
+    List<DayGroup> groups,
+    HomeView view, {
+    required Widget filterBar,
+  }) {
     final l = AppLocalizations.of(context);
     if (_searching) {
       return AppBar(
@@ -126,6 +155,13 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
               onPressed: () => setState(_query.clear),
             ),
         ],
+        bottom: PreferredSize(
+          // Taller with large text, so the chips are not clipped.
+          preferredSize: Size.fromHeight(
+            42 + MediaQuery.textScalerOf(context).scale(14),
+          ),
+          child: filterBar,
+        ),
       );
     }
     return AppBar(
@@ -190,11 +226,13 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
     Organizer? organizer,
     Set<String> selected, {
     bool showDate = false,
+    String? highlightQuery,
   }) => selectableCard(
     note,
     selected,
     favorite: organizer?.isFavorite(note.id) ?? false,
     showDate: showDate,
+    highlightQuery: highlightQuery,
   );
 
   Widget _timeline(
@@ -247,8 +285,13 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
     return ListView.builder(
       padding: const EdgeInsets.only(top: 8, bottom: 96),
       itemCount: found.length,
-      itemBuilder: (context, i) =>
-          _card(found[i], organizer, selected, showDate: true),
+      itemBuilder: (context, i) => _card(
+        found[i],
+        organizer,
+        selected,
+        showDate: true,
+        highlightQuery: _query.text,
+      ),
     );
   }
 
@@ -259,10 +302,28 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
     final view = ref.watch(displayPrefsProvider).homeView;
     final reading = view == HomeView.reading;
     final organizer = ref.watch(organizerProvider).value;
-    // The search results, newest first; null when not searching.
-    final found = !reading && _searching
+    final chips = organizer ?? Organizer.empty;
+    final years = [
+      ...{
+        for (final n in notes)
+          if (!n.deleted) n.entryDate.year,
+      },
+    ]..sort((a, b) => b.compareTo(a));
+    final filter = _activeFilter(chips, years);
+    // The search results, newest first; null to show the timeline: not
+    // searching, or nothing typed and no chip selected.
+    final found =
+        !reading &&
+            _searching &&
+            (_query.text.trim().isNotEmpty || !filter.isEmpty)
         ? [
-            for (final g in groupByEntryDate(searchNotes(notes, _query.text)))
+            for (final g in groupByEntryDate(
+              searchNotes(
+                notes,
+                _query.text,
+                filters: _searchFilters(filter, chips),
+              ),
+            ))
               ...g.notes.reversed,
           ]
         : null;
@@ -276,7 +337,16 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
         key: const ValueKey('timeline'),
         appBar: selecting
             ? _selectionBar(selected, organizer)
-            : _appBar(groups, view),
+            : _appBar(
+                groups,
+                view,
+                filterBar: SearchFilterBar(
+                  value: filter,
+                  onChanged: (f) => setState(() => _filter = f),
+                  organizer: chips,
+                  years: years,
+                ),
+              ),
         body: reading
             ? ReadingView(
                 notes: notes,
@@ -330,6 +400,7 @@ class NoteCard extends ConsumerWidget {
     required this.note,
     required this.onTap,
     this.showDate = false,
+    this.highlightQuery,
     this.favorite = false,
     this.selected = false,
     this.onLongPress,
@@ -338,6 +409,9 @@ class NoteCard extends ConsumerWidget {
   final Note note;
   final VoidCallback onTap;
   final bool showDate;
+
+  /// Search text whose terms are highlighted in the title and preview.
+  final String? highlightQuery;
   final bool favorite;
   final bool selected;
   final VoidCallback? onLongPress;
@@ -386,10 +460,10 @@ class NoteCard extends ConsumerWidget {
                     ),
                   )
                 else
-                  Text(
+                  HighlightedText(
                     text.title,
+                    highlightQuery ?? '',
                     maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                     style: theme.titleMedium?.copyWith(
                       color: NikkiColors.text,
                       fontWeight: FontWeight.w600,
@@ -397,10 +471,10 @@ class NoteCard extends ConsumerWidget {
                   ),
                 if (text.preview.isNotEmpty) ...[
                   const SizedBox(height: 4),
-                  Text(
+                  HighlightedText(
                     text.preview,
+                    highlightQuery ?? '',
                     maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
                     style: theme.bodyMedium?.copyWith(color: NikkiColors.text),
                   ),
                 ],

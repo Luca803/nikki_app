@@ -1,20 +1,30 @@
+import 'dart:typed_data';
+
 import 'note.dart';
 
 /// Lowercases [s] and strips Latin diacritics. Works one code unit at a time,
 /// so the result has the same length as [s] and indices map 1:1.
+///
+/// Runs on every keystroke over every note: ASCII allocates nothing per
+/// character.
 String normalizeForSearch(String s) {
-  final out = StringBuffer();
-  for (final unit in s.codeUnits) {
-    final base = _baseLetters[unit];
-    if (base != null) {
-      out.writeCharCode(base);
+  final out = Uint16List(s.length);
+  for (var i = 0; i < s.length; i++) {
+    final unit = s.codeUnitAt(i);
+    if (unit < 0x80) {
+      // A-Z to a-z.
+      out[i] = unit >= 0x41 && unit <= 0x5A ? unit + 0x20 : unit;
     } else {
-      final char = String.fromCharCode(unit);
-      final lower = char.toLowerCase();
-      out.write(lower.length == 1 ? lower : char);
+      out[i] = _baseLetters[unit] ?? _lower(unit);
     }
   }
-  return out.toString();
+  return String.fromCharCodes(out);
+}
+
+/// The lowercase of [unit], or [unit] itself if that is not one code unit.
+int _lower(int unit) {
+  final lower = String.fromCharCode(unit).toLowerCase();
+  return lower.length == 1 ? lower.codeUnitAt(0) : unit;
 }
 
 /// Filters ANDed with the text query. A null field means that filter is off.
@@ -46,7 +56,8 @@ List<Note> searchNotes(
   bool hasTerms(Note n) {
     if (terms.isEmpty) return true;
     final title = normalizeForSearch(n.title);
-    final body = normalizeForSearch(n.body);
+    // Only normalized if the title alone lacks a term.
+    late final body = normalizeForSearch(n.body);
     return terms.every((t) => title.contains(t) || body.contains(t));
   }
 
