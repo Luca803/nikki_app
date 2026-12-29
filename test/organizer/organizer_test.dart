@@ -101,11 +101,121 @@ void main() {
     );
   });
 
-  test('fromJson rejects version 2', () {
-    expect(
-      () => Organizer.fromJson({'version': 2, 'favorites': [], 'albums': []}),
-      throwsFormatException,
+  Map<String, dynamic> v2({Object? personalTags, Object? noteTags}) => {
+    'version': 2,
+    'favorites': <Object>[],
+    'albums': <Object>[],
+    'personalTags': personalTags ?? <Object>[],
+    'noteTags': noteTags ?? <String, Object>{},
+    'updatedAt': null,
+  };
+
+  Map<String, dynamic> personal(String id, [String name = 'Uni']) => {
+    'id': id,
+    'name': name,
+    'createdAt': t0.toIso8601String(),
+  };
+
+  test('fromJson rejects unsupported versions', () {
+    for (final version in [0, 3, '2', null]) {
+      expect(
+        () => Organizer.fromJson(v2()..['version'] = version),
+        throwsFormatException,
+        reason: '$version',
+      );
+    }
+  });
+
+  test('fromJson reads version 1 with empty tags', () {
+    final o = Organizer.fromJson({
+      'version': 1,
+      'favorites': ['f'],
+      'albums': [album('a')],
+      'updatedAt': null,
+    });
+    expect(o.favorites, {'f'});
+    expect(o.personalTags, isEmpty);
+    expect(o.noteTags, isEmpty);
+    expect(o.toJson()['version'], 2);
+  });
+
+  test('version 2 round trip is stable', () {
+    var o = two()
+        .addPersonalTag(name: 'Uni', now: t0)
+        .addPersonalTag(name: 'Orto', now: t1);
+    final id = o.personalTags.first.id;
+    o = o
+        .setAutoTags('b', {'stress', 'lavoro'})
+        .removeTag(['b'], 'stress')
+        .addTag(['b', 'a'], id)
+        .addTag(['b'], 'amore');
+    final first = jsonEncode(o.toJson());
+    final back = Organizer.fromJson(jsonDecode(first) as Map);
+    expect(jsonEncode(back.toJson()), first);
+    final json = o.toJson();
+    expect((json['noteTags'] as Map).keys, ['a', 'b']);
+    expect((json['noteTags'] as Map)['b'], {
+      'auto': ['lavoro', 'stress'],
+      'added': [id, 'amore']..sort(),
+      'removed': ['stress'],
+    });
+    expect((json['personalTags'] as List).first, {
+      'id': id,
+      'name': 'Uni',
+      'createdAt': t0.toIso8601String(),
+    });
+  });
+
+  test('fromJson drops unknown tag keys and empty entries', () {
+    final o = Organizer.fromJson(
+      v2(
+        personalTags: [personal('p'), personal('p', 'Other')],
+        noteTags: {
+          'n1': {
+            'auto': ['lavoro', 'p', 'gone'],
+            'added': ['p', 'amore', 'gone'],
+            'removed': ['stress', 'gone'],
+          },
+          'n2': {
+            'auto': <Object>[],
+            'added': ['gone'],
+            'removed': <Object>[],
+          },
+        },
+      ),
     );
+    expect(o.personalTags.map((t) => t.name), ['Uni']);
+    expect(o.noteTags.keys, ['n1']);
+    expect(o.noteTags['n1']!.auto, {'lavoro'});
+    expect(o.noteTags['n1']!.added, {'p', 'amore'});
+    expect(o.noteTags['n1']!.removed, {'stress'});
+  });
+
+  test('fromJson rejects wrong tag types', () {
+    Map<String, Object> entry(Object auto) => {
+      'auto': auto,
+      'added': <Object>[],
+      'removed': <Object>[],
+    };
+    for (final bad in [
+      v2()..remove('personalTags'),
+      v2()..remove('noteTags'),
+      v2(personalTags: 'x'),
+      v2(personalTags: [1]),
+      v2(personalTags: [personal('p')..['name'] = 1]),
+      v2(personalTags: [personal('p')..['createdAt'] = 'yesterday']),
+      v2(noteTags: <Object>[]),
+      v2(noteTags: {'n': 1}),
+      v2(noteTags: {'n': entry('lavoro')}),
+      v2(
+        noteTags: {
+          'n': entry([1]),
+        },
+      ),
+      v2(noteTags: {'n': entry(<Object>[])..remove('removed')}),
+    ]) {
+      expect(() => Organizer.fromJson(bad), throwsFormatException);
+    }
   });
 
   test('fromJson rejects wrong types', () {
@@ -146,7 +256,7 @@ void main() {
     var o = two().setFavorite(['b', 'a'], true).touched(DateTime(2026, 3, 1));
     o = o.addToAlbum(o.albums.first.id, ['z', 'y']);
     final json = o.toJson();
-    expect(json['version'], 1);
+    expect(json['version'], 2);
     expect(json['favorites'], ['a', 'b']);
     expect((json['albums'] as List).first['noteIds'], ['y', 'z']);
     expect(json['updatedAt'], endsWith('Z'));

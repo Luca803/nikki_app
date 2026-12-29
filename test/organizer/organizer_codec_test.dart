@@ -18,7 +18,10 @@ void main() {
     final o = Organizer.empty
         .setFavorite([noteId], true)
         .addAlbum(name: 'Viaggi', emoji: '🌊', color: 3);
-    return o.addToAlbum(o.albums.first.id, [noteId]);
+    final tagged = o
+        .addToAlbum(o.albums.first.id, [noteId])
+        .addPersonalTag(name: 'Università');
+    return tagged.addTag([noteId], tagged.personalTags.single.id);
   }
 
   final rejected = throwsA(isA<DecryptionFailed>());
@@ -29,6 +32,23 @@ void main() {
     expect(bytes.sublist(0, 5), [0x4e, 0x49, 0x4b, 0x4b, 0x01]);
     final back = await decodeOrganizer(bytes, dek);
     expect(back.toJson(), o.toJson());
+  });
+
+  test('a version 1 file decodes with empty tags', () async {
+    final sealed = await seal(
+      key: dek,
+      plaintext: Uint8List.fromList(
+        utf8.encode('{"version":1,"favorites":["a"],"albums":[]}'),
+      ),
+      aad: 'nikki-organizer:v1',
+    );
+    final back = await decodeOrganizer(
+      Uint8List.fromList([0x4e, 0x49, 0x4b, 0x4b, 0x01, ...sealed]),
+      dek,
+    );
+    expect(back.favorites, {'a'});
+    expect(back.personalTags, isEmpty);
+    expect(back.noteTags, isEmpty);
   });
 
   test('a flipped ciphertext byte is rejected', () async {
@@ -48,7 +68,7 @@ void main() {
   });
 
   test('authentic but unsupported JSON is rejected', () async {
-    for (final plain in ['not json', '[]', '{"version":2}']) {
+    for (final plain in ['not json', '[]', '{"version":3}']) {
       final sealed = await seal(
         key: dek,
         plaintext: Uint8List.fromList(utf8.encode(plain)),
@@ -66,10 +86,10 @@ void main() {
     await expectLater(decodeOrganizer(bytes, dek), rejected);
   });
 
-  test('ciphertext does not contain album name or note id', () async {
+  test('ciphertext does not contain names, tags or note id', () async {
     final bytes = await encodeOrganizer(sample(), dek);
     final haystack = latin1.decode(bytes);
-    for (final secret in ['Viaggi', noteId]) {
+    for (final secret in ['Viaggi', 'Università', noteId]) {
       expect(haystack.contains(latin1.decode(utf8.encode(secret))), false);
     }
   });
