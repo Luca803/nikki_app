@@ -168,5 +168,10 @@
   "exportWarningBody": "Il file esportato non è cifrato: chiunque lo apra può leggere le tue note.",
   "exportPinSubtitle": "Serve per esportare le tue note.",
   "notesExported": "Note esportate",
-  "exportFailed": "Esportazione non riuscita"
+  "exportFailed": "Esportazione non riuscita",
+  "navDiary": "Diario",
+  "navAlbums": "Album",
+  "navStats": "Statistiche",
+  "comingSoon": "In arrivo",
+  "favorites": "Preferite"
 }

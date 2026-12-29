@@ -6,13 +6,16 @@ import 'package:material_ui/material_ui.dart' hide LockState;
 import 'l10n/app_localizations.dart';
 import 'ui/auto_lock.dart';
 import 'ui/preferences.dart';
+import 'ui/screens/albums_screen.dart';
 import 'ui/screens/finish_restore_screen.dart';
+import 'ui/screens/home_shell.dart';
 import 'ui/screens/lock_screen.dart';
 import 'ui/screens/note_editor_screen.dart';
 import 'ui/screens/recover_screen.dart';
 import 'ui/screens/restore_screen.dart';
 import 'ui/screens/settings_screen.dart';
 import 'ui/screens/setup_screen.dart';
+import 'ui/screens/stats_screen.dart';
 import 'ui/screens/timeline_screen.dart';
 import 'ui/screens/welcome_screen.dart';
 import 'ui/services.dart';
@@ -60,7 +63,28 @@ GoRouter buildRouter(
       restore: container.read(restoreStatusProvider),
     ),
     routes: [
-      GoRoute(path: '/', builder: (_, _) => const TimelineScreen()),
+      // The tab screens, each keeping its own state, under the bottom bar.
+      // Every other route is outside the shell and covers the bar.
+      StatefulShellRoute.indexedStack(
+        builder: (_, _, shell) => HomeShell(navigationShell: shell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: '/', builder: (_, _) => const TimelineScreen()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: '/albums', builder: (_, _) => const AlbumsScreen()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: '/stats', builder: (_, _) => const StatsScreen()),
+            ],
+          ),
+        ],
+      ),
       GoRoute(
         path: '/note/:id',
         builder: (_, state) =>

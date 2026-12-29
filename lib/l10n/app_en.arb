@@ -286,5 +286,10 @@
   "exportWarningBody": "The exported file is not encrypted: anyone who opens it can read your notes.",
   "exportPinSubtitle": "Needed to export your notes.",
   "notesExported": "Notes exported",
-  "exportFailed": "Export failed"
+  "exportFailed": "Export failed",
+  "navDiary": "Diary",
+  "navAlbums": "Albums",
+  "navStats": "Statistics",
+  "comingSoon": "Coming soon",
+  "favorites": "Favorites"
 }

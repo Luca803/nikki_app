@@ -584,4 +584,19 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get exportFailed => 'Esportazione non riuscita';
+
+  @override
+  String get navDiary => 'Diario';
+
+  @override
+  String get navAlbums => 'Album';
+
+  @override
+  String get navStats => 'Statistiche';
+
+  @override
+  String get comingSoon => 'In arrivo';
+
+  @override
+  String get favorites => 'Preferite';
 }

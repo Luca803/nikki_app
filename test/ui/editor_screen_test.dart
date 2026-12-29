@@ -87,18 +87,18 @@ void main() {
   testWidgets('editing an existing note updates updatedAt but not '
       'createdAt', (tester) async {
     final original = Note.create(now: DateTime(2026, 3, 10, 8))
-        .copyWith(title: 'Diary', body: 'old text');
+        .copyWith(title: 'Journal', body: 'old text');
     final app = await startUnlocked(tester, notes: [original]);
 
     // Opening and leaving without a change keeps updatedAt.
-    await tester.tap(find.text('Diary'));
+    await tester.tap(find.text('Journal'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Created'), findsOneWidget);
     await goBack(tester);
     await settleIo(tester);
     expect(app.services.notes.byId(original.id)!.updatedAt, original.updatedAt);
 
-    await tester.tap(find.text('Diary'));
+    await tester.tap(find.text('Journal'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(bodyKey), 'new text');
     await goBack(tester);

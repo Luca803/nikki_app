@@ -29,5 +29,17 @@ ThemeData buildDarkTheme() {
     useMaterial3: true,
     colorScheme: scheme,
     scaffoldBackgroundColor: NikkiColors.background,
+    // The default indicator is the scheme's unset secondary color.
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: NikkiColors.surface,
+      indicatorColor: NikkiColors.surfaceHigh,
+      iconTheme: WidgetStateProperty.resolveWith(
+        (states) => IconThemeData(
+          color: states.contains(WidgetState.selected)
+              ? NikkiColors.accent
+              : NikkiColors.textDim,
+        ),
+      ),
+    ),
   );
 }

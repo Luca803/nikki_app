@@ -36,6 +36,13 @@ void main() {
     }
   });
 
+  test('the tab routes need an unlocked diary', () {
+    for (final l in ['/albums', '/stats']) {
+      expect(lockRedirect(LockState.unlocked, l), isNull, reason: l);
+      expect(lockRedirect(LockState.locked, l), '/lock', reason: l);
+    }
+  });
+
   test('an unfinished restore sends an unlocked diary to finish it', () {
     for (final l in ['/', '/note/abc', '/settings', '/welcome']) {
       expect(
