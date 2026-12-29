@@ -57,12 +57,9 @@ void main() {
     final o = Organizer.empty.setAutoTags('n1', {'lavoro'});
     expect(o.setAutoTags('n1', {}).noteTags, isEmpty);
     expect(Organizer.empty.setAutoTags('n1', {}).noteTags, isEmpty);
-    expect(
-      Organizer.empty.addTag(['n1'], 'amore').removeTag([
-        'n1',
-      ], 'amore').noteTags,
-      isEmpty,
-    );
+    final uni = withPersonal('Uni');
+    final id = uni.personalTags.single.id;
+    expect(uni.addTag(['n1'], id).removeTag(['n1'], id).noteTags, isEmpty);
   });
 
   test('a removed auto tag stays hidden when the model reassigns it', () {
@@ -93,11 +90,20 @@ void main() {
     expect(o.visibleTags('n1'), {'sonno'});
   });
 
-  test('removing a tag that is not auto records no removal', () {
+  test('a removed theme stays removed even if it was never auto', () {
     final o = Organizer.empty
         .addTag(['n1'], 'amore')
-        .addTag(['n1'], 'sonno')
-        .removeTag(['n1'], 'amore');
+        .removeTag(['n1'], 'amore')
+        .setAutoTags('n1', {'amore'});
+    expect(o.visibleTags('n1'), isEmpty);
+    expect(o.noteTags['n1']!.added, isEmpty);
+    expect(o.noteTags['n1']!.removed, {'amore'});
+  });
+
+  test('removing a personal tag records no removal', () {
+    var o = withPersonal('Uni');
+    final id = o.personalTags.single.id;
+    o = o.addTag(['n1'], id).addTag(['n1'], 'sonno').removeTag(['n1'], id);
     expect(o.noteTags['n1']!.added, {'sonno'});
     expect(o.noteTags['n1']!.removed, isEmpty);
   });
@@ -110,7 +116,7 @@ void main() {
     expect(o.visibleTags('n2'), {id, 'lavoro'});
     o = o.removeTag(['n1', 'n2'], 'lavoro');
     expect(o.visibleTags('n2'), {id});
-    expect(o.noteTags['n1']!.removed, isEmpty);
+    expect(o.noteTags['n1']!.removed, {'lavoro'});
     expect(o.noteTags['n2']!.removed, {'lavoro'});
   });
 

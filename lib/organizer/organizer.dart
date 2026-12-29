@@ -236,16 +236,19 @@ class Organizer {
     );
   }
 
-  /// An automatic tag is remembered as removed, so the model cannot bring it
-  /// back.
-  Organizer removeTag(Iterable<String> noteIds, String tagKey) => _mapTags(
-    noteIds,
-    (t) => NoteTags(
-      auto: t.auto,
-      added: t.added.difference({tagKey}),
-      removed: t.auto.contains(tagKey) ? {...t.removed, tagKey} : t.removed,
-    ),
-  );
+  /// A theme is remembered as removed, so the model cannot bring it back. A
+  /// personal tag is only taken off: the model never assigns it.
+  Organizer removeTag(Iterable<String> noteIds, String tagKey) {
+    final isTheme = ThemeTag.fromId(tagKey) != null;
+    return _mapTags(
+      noteIds,
+      (t) => NoteTags(
+        auto: t.auto,
+        added: t.added.difference({tagKey}),
+        removed: isTheme ? {...t.removed, tagKey} : t.removed,
+      ),
+    );
+  }
 
   /// Throws [ArgumentError] if the trimmed [name] is empty, too long or used by
   /// another personal tag, ignoring case. Clashes with theme display names are
