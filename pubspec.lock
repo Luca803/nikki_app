@@ -145,6 +145,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.1.7"
+  dart_sentencepiece_tokenizer:
+    dependency: "direct main"
+    description:
+      name: dart_sentencepiece_tokenizer
+      sha256: ea4e3a9bc8397b6b0325ffa55c5eba2c0e922d49bbe13c36afd46ffce64c3988
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.4.4"
   dartssh2:
     dependency: "direct main"
     description:
@@ -219,6 +227,14 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+  flutter_onnxruntime:
+    dependency: "direct main"
+    description:
+      name: flutter_onnxruntime
+      sha256: "90559bd5bfb8c45164dd23a2df92eea2577b6df27385a2046032b44d17be4a8b"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.10.0"
   flutter_riverpod:
     dependency: "direct main"
     description:

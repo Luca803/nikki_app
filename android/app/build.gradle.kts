@@ -33,6 +33,13 @@ android {
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 26
+        // Only arm64 native libraries (ONNX Runtime adds ~11 MB per ABI). The
+        // Flutter Gradle plugin has already filled the list with every ABI it
+        // supports, so replace it rather than add to it.
+        ndk {
+            abiFilters.clear()
+            abiFilters += "arm64-v8a"
+        }
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
