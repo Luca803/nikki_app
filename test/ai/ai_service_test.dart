@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nikki/crypto/aead.dart';
 import 'package:nikki/ai/ai_service.dart';
 import 'package:nikki/ai/embedder.dart';
 import 'package:nikki/ai/model_manager.dart';
@@ -13,6 +15,7 @@ import 'package:nikki/ai/semantic_store.dart';
 import 'package:nikki/notes/note.dart';
 import 'package:nikki/notes/note_repository.dart';
 import 'package:nikki/organizer/organizer.dart';
+import 'package:nikki/organizer/organizer_codec.dart';
 import 'package:nikki/organizer/organizer_store.dart';
 
 const _dims = 256;
@@ -173,12 +176,17 @@ class _MemoryPrefs implements AiPrefsStore {
   AiPrefs value = const AiPrefs(enabled: true, wifiOnly: true);
   int writes = 0;
 
+  /// While set and not completed, saves wait for it.
+  Completer<void>? gate;
+
   @override
   Future<AiPrefs> load() async => value;
 
   @override
   Future<void> save(AiPrefs prefs) async {
     writes++;
+    final g = gate;
+    if (g != null) await g.future;
     value = prefs;
   }
 }
@@ -1052,4 +1060,256 @@ void main() {
       );
     },
   );
+
+  group('organizer not loaded cleanly', () {
+    File organizerFile() => File('${env.root.path}/${OrganizerStore.fileName}');
+    File badFile() => File('${env.root.path}/${OrganizerStore.badFileName}');
+
+    test('a corrupt file: indexed for search, never written or backed up '
+        'by the model, this session or the next', () async {
+      final work = await env.addNote(
+        'Giornata in ufficio piena di riunioni',
+        day: _day(1),
+      );
+      final garbage = List.generate(80, (i) => i);
+      await organizerFile().writeAsBytes(garbage);
+      await env.service(_ThemeEmbedder());
+      await env.unlock();
+      await env.ready();
+      await env.ai.idle();
+      expect(env.organizer.loadedCleanly, isFalse);
+      expect(
+        await env.ai.searchByMeaning(
+          'il mio ufficio',
+          exclude: {},
+          passesFilters: (_) => true,
+        ),
+        [work.id],
+      );
+      expect(await organizerFile().exists(), isFalse);
+      expect(await badFile().readAsBytes(), garbage);
+      expect(env.backups, 0);
+      expect(env.organizer.current.noteTags, isEmpty);
+
+      // An edit re-embeds the note: still no organizer write.
+      await env.notes.save(
+        work.copyWith(body: 'Altra giornata in ufficio con colleghi'),
+      );
+      env.ai.onNoteSaved(env.notes.byId(work.id)!);
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      await env.ai.idle();
+      expect(await organizerFile().exists(), isFalse);
+      expect(env.backups, 0);
+
+      // Next session: the file is absent but one was set aside.
+      env.lock();
+      await env.unlock();
+      await env.ready();
+      await env.ai.idle();
+      expect(await organizerFile().exists(), isFalse);
+      expect(await badFile().readAsBytes(), garbage);
+      expect(env.backups, 0);
+    });
+
+    test('a corrupt file: the user\'s own change saves as in 1.3, the model '
+        'still writes nothing this session', () async {
+      final work = await env.addNote(
+        'Giornata in ufficio piena di riunioni',
+        day: _day(1),
+      );
+      await organizerFile().writeAsBytes(List.generate(80, (i) => i));
+      await env.service(_ThemeEmbedder());
+      await env.unlock();
+      await env.ready();
+      await env.ai.idle();
+      await env.organizer.update((o) => o.setFavorite([work.id], true));
+      await env.notes.save(
+        work.copyWith(body: 'Altra giornata in ufficio con colleghi'),
+      );
+      env.ai.onNoteSaved(env.notes.byId(work.id)!);
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      await env.ai.idle();
+      expect(env.backups, 0);
+      expect(env.organizer.current.favorites, {work.id});
+      expect(env.organizer.current.noteTags, isEmpty);
+
+      // The next session loads the user's file cleanly: tags as usual.
+      env.lock();
+      await env.unlock();
+      await env.ready();
+      await env.ai.idle();
+      expect(env.organizer.loadedCleanly, isTrue);
+      expect(env.visible(work.id), {'lavoro'});
+      expect(env.organizer.current.favorites, {work.id});
+      expect(env.backups, 1);
+    });
+
+    test('an unexpected load error: the file is left alone, no write and '
+        'no backup from the model', () async {
+      await env.addNote('Giornata in ufficio piena di riunioni', day: _day(1));
+      await organizerFile().writeAsString('untouched');
+      // Fails once, at the load: later writes would succeed.
+      var calls = 0;
+      env.organizer = OrganizerStore(
+        root: env.root,
+        dek: () {
+          if (calls++ == 0) throw UnsupportedError('unexpected');
+          return env._dek;
+        },
+        liveNoteIds: () => {...env.notes.notes.map((n) => n.id)},
+      );
+      await env.service(_ThemeEmbedder());
+      // As LockController.markUnlocked does it.
+      await env.notes.loadAll();
+      try {
+        await env.organizer.load();
+      } catch (_) {
+        env.organizer.clear();
+      }
+      await env.ai.onUnlocked();
+      await env.ready();
+      await env.ai.idle();
+      expect(await organizerFile().readAsString(), 'untouched');
+      expect(await badFile().exists(), isFalse);
+      expect(env.backups, 0);
+    });
+
+    test('a clean load: auto tags written and backed up', () async {
+      final work = await env.addNote(
+        'Giornata in ufficio piena di riunioni',
+        day: _day(1),
+      );
+      await organizerFile().writeAsBytes(
+        await encodeOrganizer(
+          Organizer.empty.setFavorite([work.id], true),
+          Uint8List.fromList(env._key),
+        ),
+      );
+      await env.service(_ThemeEmbedder());
+      await env.unlock();
+      await env.ready();
+      await env.ai.idle();
+      expect(env.organizer.loadedCleanly, isTrue);
+      expect(env.visible(work.id), {'lavoro'});
+      expect(env.backups, 1);
+    });
+  });
+
+  test('upgrade: a v1 organizer keeps favorites and albums, unreadable ids '
+      'included, through the first auto-tag write', () async {
+    final work = await env.addNote(
+      'Giornata in ufficio piena di riunioni',
+      day: _day(1),
+    );
+    final sleep = await env.addNote(
+      'Stasera non riesco a dormire per niente',
+      day: _day(2),
+    );
+    const unreadable = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+    await File('${env.root.path}/notes/$unreadable.nikki')
+        .writeAsString('garbage');
+    const createdAt = '2026-01-05T10:00:00.000Z';
+    final v1 = {
+      'version': 1,
+      'favorites': [work.id, unreadable],
+      'albums': [
+        {
+          'id': 'album-1',
+          'name': 'Viaggi',
+          'emoji': '🌊',
+          'color': 3,
+          'noteIds': [sleep.id, unreadable],
+          'createdAt': createdAt,
+        },
+      ],
+    };
+    final key = Uint8List.fromList(env._key);
+    final sealed = await seal(
+      key: key,
+      plaintext: Uint8List.fromList(utf8.encode(jsonEncode(v1))),
+      aad: 'nikki-organizer:v1',
+    );
+    final file = File('${env.root.path}/${OrganizerStore.fileName}');
+    await file.writeAsBytes([0x4e, 0x49, 0x4b, 0x4b, 0x01, ...sealed]);
+
+    await env.service(_ThemeEmbedder());
+    await env.unlock();
+    expect(env.notes.unreadableIds, [unreadable]);
+    await env.ready();
+    await env.ai.idle();
+    expect(env.backups, 1);
+
+    final bytes = await file.readAsBytes();
+    final json = jsonDecode(
+      utf8.decode(
+        await open(
+          key: key,
+          sealed: Uint8List.sublistView(bytes, 5),
+          aad: 'nikki-organizer:v1',
+        ),
+      ),
+    ) as Map;
+    expect(json['version'], 2);
+    final reloaded = OrganizerStore(
+      root: env.root,
+      dek: () => key,
+      liveNoteIds: () => {},
+    );
+    await reloaded.load();
+    final o = reloaded.current;
+    expect(o.favorites, {work.id, unreadable});
+    final album = o.albums.single;
+    expect(album.id, 'album-1');
+    expect(album.name, 'Viaggi');
+    expect(album.emoji, '🌊');
+    expect(album.color, 3);
+    expect(album.noteIds, {sleep.id, unreadable});
+    expect(album.createdAt, DateTime.parse(createdAt));
+    expect(o.visibleTags(work.id), {'lavoro'});
+    expect(o.visibleTags(sleep.id), {'sonno'});
+  });
+
+  test('a lock while the model is refreshed: no download until the next '
+      'unlock', () async {
+    final server = await _StallingServer.start();
+    addTearDown(server.close);
+    // Serves every request in full.
+    server.stalled.complete();
+    await env.addNote('Giornata in ufficio piena di riunioni', day: _day(1));
+    env.prefs.value = const AiPrefs(enabled: false, wifiOnly: true);
+    final e = _ThemeEmbedder();
+    await env.service(e, installModel: false, serverBase: server.base);
+    await env.unlock();
+    final enabling = env.ai.enable(wifiOnly: false);
+    // enable has loaded the prefs and is in the model refresh.
+    await Future<void>.delayed(Duration.zero);
+    env.lock();
+    // Without the fix the download starts and stalls: do not wait for it.
+    await Future.any([
+      enabling,
+      Future<void>.delayed(const Duration(milliseconds: 300)),
+    ]);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(server.requests, isEmpty);
+    expect(e.startCount, 0);
+
+    await env.unlock();
+    await env.ready();
+    expect(server.requests, isNotEmpty);
+    expect(env.visible(env.notes.notes.single.id), {'lavoro'});
+  });
+
+  test('the attempt marker is stored before the model loads', () async {
+    await env.addNote('Giornata in ufficio piena di riunioni', day: _day(1));
+    final e = _ThemeEmbedder();
+    await env.service(e);
+    final gate = env.prefs.gate = Completer<void>();
+    await env.unlock(wait: false);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(env.prefs.writes, greaterThan(0));
+    expect(e.startCount, 0);
+    gate.complete();
+    await env.ready();
+    expect(e.startCount, 1);
+  });
 }

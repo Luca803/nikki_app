@@ -91,6 +91,15 @@ abstract interface class AiPrefsStore {
 ///
 /// [onLocked] must be called in the same synchronous turn as the vault lock:
 /// it stops the model and drops the index and every note text it holds.
+///
+/// While the organizer did not load cleanly ([OrganizerStore.loadedCleanly]:
+/// a damaged file set aside, or an unexpected error), the user's favorites
+/// and albums may exist only in the backup, so nothing here writes the
+/// organizer or queues a backup: search by meaning still works, but no tag is
+/// written and the index is not saved, so that the next clean session embeds
+/// those notes again and writes their tags. That holds even after the user's
+/// own change in that session (which saves as in 1.3); the next unlock loads
+/// the user's file cleanly.
 class AiService {
   AiService({
     required this.notes,
@@ -320,7 +329,9 @@ class AiService {
     final session = _session;
     if (session == null) return;
     unawaited(semanticStore.remove(id));
-    unawaited(semanticStore.flush().catchError((Object _) {}));
+    if (organizer.loadedCleanly) {
+      unawaited(semanticStore.flush().catchError((Object _) {}));
+    }
     if (!session.passRunning) {
       _recount(session);
       _emitCounts(session);
@@ -388,14 +399,17 @@ class AiService {
     final gen = _gen;
     if (_session != null) return;
     _emit(_idleStatus());
-    await modelManager.refresh();
-    if (modelManager.current.state != ModelState.ready) {
-      _downloading = true;
-      try {
+    // Set before the refresh: a lock from here on asks the next unlock to
+    // resume, and no download starts while locked.
+    _downloading = true;
+    try {
+      await modelManager.refresh();
+      if (modelManager.current.state != ModelState.ready) {
+        if (!_unlocked || gen != _gen) return;
         await modelManager.download(wifiOnly: _prefs.wifiOnly);
-      } finally {
-        _downloading = false;
       }
+    } finally {
+      _downloading = false;
     }
     if (!_prefs.enabled) return;
     if (modelManager.current.state == ModelState.ready &&
@@ -415,6 +429,10 @@ class AiService {
     _emit(AiStatus(_paused ? AiPhase.paused : AiPhase.indexing));
     bool stale() => gen != _gen;
     try {
+      // The attempt marker must be stored before the model can crash the
+      // process.
+      await _prefsWrite;
+      if (stale()) return;
       await _embedderSettled();
       if (stale()) return;
       final started = Completer<void>();
@@ -604,10 +622,14 @@ class AiService {
   /// An entry whose hash is no longer the index's for that note is skipped:
   /// the note was re-embedded meanwhile (an edit during the initial pass),
   /// and its newer tags are already written or on their way.
+  ///
+  /// Writes nothing while the organizer did not load cleanly (see
+  /// [AiService]): the index stays in memory only.
   Future<void> _save(_Session session, Map<String, _Tagged> batch) async {
     if (batch.isEmpty) return;
     final changes = Map.of(batch);
     batch.clear();
+    if (!organizer.loadedCleanly) return;
     bool current(String id) =>
         semanticStore.current?.notes[id]?.contentHash == changes[id]!.hash;
     final tagsNow = organizer.current;

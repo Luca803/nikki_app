@@ -41,27 +41,52 @@ class OrganizerStore {
 
   File get _file => File('${root.path}${Platform.pathSeparator}$fileName');
 
+  File get _badFile =>
+      File('${root.path}${Platform.pathSeparator}$badFileName');
+
   Organizer get current => _current;
+
+  /// Whether [current] came from a clean [load]: the file decoded, or it is
+  /// absent and none was ever set aside (a new diary). False before the first
+  /// load, after [clear], after a load that set the file aside or failed, and
+  /// for as long as a set-aside file exists and no other file replaced it.
+  ///
+  /// Then [current] may be empty while the user's favorites and albums are
+  /// still safe in the backup, and only the user may save over them (as in
+  /// 1.3): automatic writers (the model's tags) check this first. A user's
+  /// [update] does not change it; the next [load] reads that file cleanly.
+  bool get loadedCleanly => _loadedCleanly;
+  bool _loadedCleanly = false;
 
   Stream<void> get changes => _changes.stream;
 
   /// An absent file loads as [Organizer.empty]. So does an unreadable one,
   /// which is renamed to [badFileName] at once, so that it is never uploaded
   /// over a good remote copy.
+  ///
+  /// Any other error is rethrown; the file is left as it is.
   Future<void> load() async {
     final generation = _generation;
+    _loadedCleanly = false;
     final file = _file;
     var loaded = Organizer.empty;
+    var clean = false;
     try {
       if (await file.exists()) {
         loaded = await decodeOrganizer(await file.readAsBytes(), dek());
+        clean = true;
+      } else {
+        clean = !await _badFile.exists();
       }
     } on DecryptionFailed {
       if (generation == _generation) await _setAside(file);
     } on FileSystemException {
       if (generation == _generation) await _setAside(file);
     }
-    if (generation == _generation) _current = loaded;
+    if (generation == _generation) {
+      _current = loaded;
+      _loadedCleanly = clean;
+    }
   }
 
   /// Applies [change] to [current] and saves the result. Updates run one at a
@@ -98,12 +123,13 @@ class OrganizerStore {
   void clear() {
     _generation++;
     _current = Organizer.empty;
+    _loadedCleanly = false;
     _changes.add(null);
   }
 
   Future<void> _setAside(File file) async {
     try {
-      await file.rename('${root.path}${Platform.pathSeparator}$badFileName');
+      await file.rename(_badFile.path);
     } on FileSystemException {
       // Left in place; loading must not fail.
     }

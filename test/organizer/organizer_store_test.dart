@@ -160,4 +160,67 @@ void main() {
     expect(s.current, same(Organizer.empty));
     expect(await file().readAsBytes(), bytes);
   });
+
+  group('loadedCleanly', () {
+    test('false before any load', () {
+      expect(store().loadedCleanly, isFalse);
+    });
+
+    test('an absent file with nothing set aside is clean', () async {
+      final s = store();
+      await s.load();
+      expect(s.loadedCleanly, isTrue);
+    });
+
+    test('a decoded file is clean', () async {
+      await file().writeAsBytes(
+        await encodeOrganizer(Organizer.empty.setFavorite(['a'], true), dek),
+      );
+      final s = store();
+      await s.load();
+      expect(s.loadedCleanly, isTrue);
+    });
+
+    test('a corrupt file is not clean', () async {
+      await file().writeAsBytes(List.generate(80, (i) => i));
+      final s = store();
+      await s.load();
+      expect(s.loadedCleanly, isFalse);
+    });
+
+    test('an absent file after a set-aside is not clean', () async {
+      await badFile().writeAsString('set aside earlier');
+      final s = store();
+      await s.load();
+      expect(s.loadedCleanly, isFalse);
+    });
+
+    test('an unexpected error is not clean', () async {
+      await file().writeAsString('untouched');
+      final s = OrganizerStore(
+        root: root,
+        dek: () => throw UnsupportedError('unexpected'),
+        liveNoteIds: () => live,
+      );
+      await expectLater(s.load(), throwsUnsupportedError);
+      expect(s.loadedCleanly, isFalse);
+    });
+
+    test('clear is not clean; a user update does not make it clean', () async {
+      final s = store();
+      await s.load();
+      s.clear();
+      expect(s.loadedCleanly, isFalse);
+
+      await file().writeAsBytes(List.generate(80, (i) => i));
+      await s.load();
+      await s.update((o) => o.setFavorite(['a'], true));
+      expect(s.loadedCleanly, isFalse);
+      // The user's own change is the next session's clean file.
+      final next = store();
+      await next.load();
+      expect(next.loadedCleanly, isTrue);
+      expect(next.current.favorites, {'a'});
+    });
+  });
 }
