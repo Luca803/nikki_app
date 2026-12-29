@@ -72,8 +72,9 @@ this phone) or your recovery phrase can unlock. Details are under
   select several and heart them at once. The Favorites tile in Albums lists
   them.
 - **Albums.** Group notes into albums with a name, an emoji and a color.
-  Add notes from a selection, all at once, by period or by picking them;
-  a note can be in several albums. Deleting an album or removing a heart
+  From an album you can add all notes, those of a period, or ones picked
+  from a list; or select notes in the Diary and add them to an album. A
+  note can be in several albums. Deleting an album or removing a heart
   never touches the notes.
 - **Reading view.** Switch the home screen from the day view to a
   continuous view of every note in full, oldest first, with a button to
@@ -243,6 +244,7 @@ port, username, password and a folder; it creates the folder layout itself:
 ```
 <folder>/vault.json            recovery-wrapped data key, no note content
 <folder>/notes/<id>.nikki      one encrypted file per note
+<folder>/organizer.nikki       encrypted favorites and albums
 ```
 
 The folder is relative to the account's login directory unless it starts

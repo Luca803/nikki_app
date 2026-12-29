@@ -10,7 +10,8 @@ double albumTileAspectRatio(BuildContext context) {
   return 1 / (0.6 + 0.4 * (scale < 1 ? 1 : scale));
 }
 
-/// A square tile of the Albums grid: a large [leading] (emoji or icon) on
+/// A tile of the Albums grid, square at the default text size and taller
+/// with large text: a large [leading] (emoji or icon) on
 /// [color], the [name] and an optional [subtitle] (the note count). The texts
 /// keep the height they need and [leading] shrinks into the rest; the grid
 /// makes tiles taller with large text ([albumTileAspectRatio]).

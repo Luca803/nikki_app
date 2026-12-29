@@ -122,9 +122,11 @@ organizer.nikki       encrypted favorites and albums (1.2; absent until the firs
 backup_state.json     map uuid -> sha256 of last uploaded ciphertext; last run info
 ```
 
-`organizer.nikki` holds note IDs only, never note text, sealed with the DEK
-like a note but with its own associated data (`nikki-organizer:v1`), so a
-note file cannot stand in for it. It is loaded on unlock after the notes
+`organizer.nikki` holds the favorite note IDs and the albums (name, emoji,
+color, note IDs, creation time) plus an `updatedAt`, never note titles or
+bodies. Album names are user text, so the file is encrypted like a note:
+sealed with the DEK but with its own associated data
+(`nikki-organizer:v1`), so a note file cannot stand in for it. It is loaded on unlock after the notes
 and cleared on lock. A file that does not decrypt or parse loads as an
 empty organizer and is renamed at once to `organizer.nikki.bad`
 (overwriting an older one), so it is never uploaded over a good remote
@@ -181,7 +183,8 @@ before that has been restored.
 There is no periodic job; backups follow changes (like Google Keep).
 A non-forced run first decides locally whether anything is pending: the
 saved destination differs from the one in `backup_state.json`, a local
-file (`vault.json` or a note) has no or another recorded hash, the last
+file (`vault.json`, a note or `organizer.nikki`, the latter skipped while
+a restore is pending) has no or another recorded hash, the last
 run failed, or nothing was ever backed up. If nothing is pending it ends
 with "up to date" without connecting. Without saved settings it ends with
 "not configured", also without connecting.
@@ -239,7 +242,11 @@ accent color). Navigation uses `go_router`.
 | `/restore` | Backend credentials -> recovery phrase -> new PIN -> progress |
 | `/lock` | PIN pad, attempt delay feedback, "Forgot PIN" |
 | `/` | Timeline: notes grouped by day with sticky date headers, search, calendar jump, FAB "new note"; toggle to the reading view |
-| `/note/:id` | Editor |
+| `/albums` | Albums tab: grid with the Favorites tile, the albums and "New album" |
+| `/albums/favorites` | Favorite notes, newest first; selection removes hearts |
+| `/albums/:albumId` | Notes of an album; add notes, edit, delete; selection removes notes or hearts them |
+| `/stats` | Statistics tab: placeholder |
+| `/note/:id` | Editor; `?album=<id>` puts a new note in that album |
 | `/settings` | Backup credentials and test, back up now and status, change PIN, show recovery phrase (PIN required), auto-lock delay, language, date format, export notes (PIN required), About |
 
 ### Editor
