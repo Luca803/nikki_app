@@ -60,9 +60,21 @@ this phone) or your recovery phrase can unlock. Details are under
 
 ## Features
 
-- **Diary timeline.** Notes grouped by day, newest first, with in-memory
-  search and a calendar to jump to any day. Several notes per day are fine,
-  and a note's day can be changed.
+- **Diary timeline.** Notes grouped by day, newest first, with a calendar
+  to jump to any day. Several notes per day are fine, and a note's day can
+  be changed. A bar at the bottom switches between Diary, Albums and
+  Statistics (coming later).
+- **Flexible search.** Finds notes containing every word typed, in any
+  order, ignoring case and accents, and highlights the matches. Filter
+  chips narrow the results to favorites, an album or a year, with or
+  without text. Search runs in memory only.
+- **Favorites.** Tap the heart in a note, or long-press notes in a list to
+  select several and heart them at once. The Favorites tile in Albums lists
+  them.
+- **Albums.** Group notes into albums with a name, an emoji and a color.
+  Add notes from a selection, all at once, by period or by picking them;
+  a note can be in several albums. Deleting an album or removing a heart
+  never touches the notes.
 - **Reading view.** Switch the home screen from the day view to a
   continuous view of every note in full, oldest first, with a button to
   reverse the order.
@@ -85,10 +97,12 @@ this phone) or your recovery phrase can unlock. Details are under
   recent-apps preview is blank.
 - **Encrypted backup over SFTP.** Only changed notes are uploaded, after
   each change (also when the app is closed or the phone was offline) and
-  with "Back up now". There is no periodic job: an idle phone makes no
+  with "Back up now". Favorites and albums are backed up too, in one
+  encrypted file. There is no periodic job: an idle phone makes no
   connections.
 - **Restore.** On a new phone, connect to the same server, enter the
-  recovery phrase and choose a new PIN.
+  recovery phrase and choose a new PIN. Notes, favorites and albums come
+  back.
 - **Italian and English.** The app follows the phone's language (English
   for any other language) or the one chosen in Settings → Appearance; the
   change applies at once. Dates are written in the app's language.
@@ -308,8 +322,9 @@ You need the SFTP credentials and the 24-word recovery phrase.
 3. Type the recovery phrase. Case, extra spaces and line breaks do not
    matter; a mistyped word is reported as such.
 4. Choose a new PIN.
-5. Nikki downloads every note, checks that each one decrypts and opens the
-   diary. Later backups upload only what changes.
+5. Nikki downloads every note, checks that each one decrypts, then the
+   favorites and albums, and opens the diary. Later backups upload only
+   what changes.
 
 Keep the app open until the download finishes; Back is disabled meanwhile.
 If the restore is interrupted anyway (the app is closed or the connection

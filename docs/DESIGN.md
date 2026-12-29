@@ -113,13 +113,22 @@ backup. The remote copy is protected only by the 256-bit recovery key.
 
 ## 4. Local storage
 
-App documents directory:
+Application support directory:
 
 ```
 vault.json            format version, KDF params, salts, wrap(DEK,PK), wrap(DEK,RK), phrase wrap
 notes/<uuid>.nikki    encrypted note (header: magic, version, nonce; then ciphertext)
+organizer.nikki       encrypted favorites and albums (1.2; absent until the first change)
 backup_state.json     map uuid -> sha256 of last uploaded ciphertext; last run info
 ```
+
+`organizer.nikki` holds note IDs only, never note text, sealed with the DEK
+like a note but with its own associated data (`nikki-organizer:v1`), so a
+note file cannot stand in for it. It is loaded on unlock after the notes
+and cleared on lock. A file that does not decrypt or parse loads as an
+empty organizer and is renamed at once to `organizer.nikki.bad`
+(overwriting an older one), so it is never uploaded over a good remote
+copy. Loading it never makes unlock fail.
 
 Saving is atomic: write to a temp file, then rename. The editor autosaves
 with a debounce of 1 s and also saves on pop and on app pause.
@@ -153,7 +162,10 @@ successful connection (TOFU) and shown in settings.
 ```
 <base>/vault.json            format version + recovery-wrapped DEK only
 <base>/notes/<uuid>.nikki    same bytes as the local file
+<base>/organizer.nikki       same bytes as the local file (1.2)
 ```
+
+Version 1.1 lists only `notes/`, so it ignores `organizer.nikki`.
 
 ### 5.3 Upload
 
@@ -161,6 +173,11 @@ The upload never needs the DEK. It compares the sha256 of each local
 ciphertext against `backup_state.json` and uploads only what changed. It
 also uploads the remote `vault.json` when it changed. That file is built
 from the local vault with the PIN wrap and the device-bound data removed.
+`organizer.nikki` follows the same rule: it is uploaded after the notes,
+only when its hash changed. With no local file nothing is uploaded and a
+remote copy is left alone. While a restore is pending it is not uploaded
+at all, so the organizer of this phone cannot replace the backed-up one
+before that has been restored.
 There is no periodic job; backups follow changes (like Google Keep).
 A non-forced run first decides locally whether anything is pending: the
 saved destination differs from the one in `backup_state.json`, a local
@@ -201,6 +218,11 @@ On a fresh install, the welcome screen offers "Restore from backup":
    PIN wrap created.
 4. Download all `notes/*.nikki`, verify that each decrypts, and build
    `backup_state.json` so nothing is re-uploaded.
+5. Download `organizer.nikki`. If it decrypts it replaces any local one
+   (byte-identical) and its hash is recorded. Only a missing file
+   (`notFound`, as in a 1.1 backup) or one that fails to decrypt
+   (`DecryptionFailed`) is skipped; any other error fails the restore,
+   which can then be resumed like an interrupted download.
 
 Restore requires the recovery phrase. This is a deliberate trade-off: the
 backup cannot be brute-forced through a short PIN.
