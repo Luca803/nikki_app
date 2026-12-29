@@ -962,4 +962,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String noteTagsLabel(String names) {
     return 'Tags: $names';
   }
+
+  @override
+  String get searchByMeaning => 'By meaning';
+
+  @override
+  String get mostFrequentThemes => 'Most frequent themes';
 }

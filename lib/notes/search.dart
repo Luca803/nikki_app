@@ -29,19 +29,31 @@ int _lower(int unit) {
 
 /// Filters ANDed with the text query. A null field means that filter is off.
 class SearchFilters {
-  const SearchFilters({this.favoriteIds, this.albumNoteIds, this.year});
+  const SearchFilters({
+    this.favoriteIds,
+    this.albumNoteIds,
+    this.year,
+    this.tagNoteIds,
+  });
 
   final Set<String>? favoriteIds;
   final Set<String>? albumNoteIds;
   final int? year;
 
+  /// The notes showing the selected tag.
+  final Set<String>? tagNoteIds;
+
   bool get isEmpty =>
-      favoriteIds == null && albumNoteIds == null && year == null;
+      favoriteIds == null &&
+      albumNoteIds == null &&
+      year == null &&
+      tagNoteIds == null;
 
   bool _matches(Note n) =>
       (favoriteIds?.contains(n.id) ?? true) &&
       (albumNoteIds?.contains(n.id) ?? true) &&
-      (year == null || n.entryDate.year == year);
+      (year == null || n.entryDate.year == year) &&
+      (tagNoteIds?.contains(n.id) ?? true);
 }
 
 /// Notes whose title or body contains every term of [query], ignoring case,

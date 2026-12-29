@@ -272,5 +272,7 @@
   "addTag": "Aggiungi tag",
   "addTagAfterSave": "Scrivi qualcosa per aggiungere tag",
   "removeTagNamed": "Rimuovi il tag {name}",
-  "noteTagsLabel": "Tag: {names}"
+  "noteTagsLabel": "Tag: {names}",
+  "searchByMeaning": "Per significato",
+  "mostFrequentThemes": "Temi più frequenti"
 }

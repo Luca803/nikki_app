@@ -15,7 +15,11 @@ import '../services.dart';
 import '../theme.dart';
 import '../widgets/stats/bar_charts.dart';
 import '../widgets/stats/heatmap.dart';
+import '../widgets/tag_chips.dart';
 import 'note_preview.dart';
+
+/// The most tags in the themes chart.
+const _themeBars = 8;
 
 /// The Statistics tab: read-only figures computed in memory from the live
 /// notes and the organizer.
@@ -145,6 +149,19 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     final written = daysWrittenIn(range, stats.notesPerDay);
     final months = DateFormat.MMM(locale);
     final weekdays = DateFormat.E(locale);
+    // Most used first; ties in the order of the tag chips.
+    final tags =
+        [
+          for (final (i, tag) in allTagLabels(
+            l,
+            _organizer ?? Organizer.empty,
+          ).indexed)
+            if (stats.themeCounts[tag.key] case final count?)
+              (index: i, name: tag.name, count: count),
+        ]..sort(
+          (a, b) => a.count != b.count ? b.count - a.count : a.index - b.index,
+        );
+    final themes = tags.take(_themeBars).toList();
     return SingleChildScrollView(
       key: const ValueKey('stats-scroll'),
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
@@ -281,6 +298,16 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
               ),
             ],
           ),
+          if (themes.isNotEmpty)
+            _Section(
+              title: l.mostFrequentThemes,
+              children: [
+                HorizontalBarChart(
+                  values: [for (final t in themes) t.count],
+                  labels: [for (final t in themes) t.name],
+                ),
+              ],
+            ),
           _curiosities(context, l, stats),
         ],
       ),

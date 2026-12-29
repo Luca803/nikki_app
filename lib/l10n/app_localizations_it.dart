@@ -977,4 +977,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String noteTagsLabel(String names) {
     return 'Tag: $names';
   }
+
+  @override
+  String get searchByMeaning => 'Per significato';
+
+  @override
+  String get mostFrequentThemes => 'Temi più frequenti';
 }

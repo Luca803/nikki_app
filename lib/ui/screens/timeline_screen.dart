@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
+import '../../ai/ai_service.dart';
 import '../../l10n/app_localizations.dart';
 import '../../notes/grouping.dart';
 import '../../notes/note.dart';
@@ -23,6 +24,26 @@ import '../widgets/selection_app_bar.dart';
 import '../widgets/tag_chips.dart';
 import 'note_preview.dart';
 import 'reading_view.dart';
+
+/// What a "By meaning" search is for.
+typedef _MeaningKey = ({
+  String query,
+  bool favorites,
+  String? albumId,
+  int? year,
+  String? tag,
+});
+
+/// How long the typing has to pause before the model is asked.
+const _meaningDebounce = Duration(milliseconds: 300);
+
+/// Whether there is something to search: the whole index, or part of it while
+/// the notes are being indexed.
+bool _canSearchByMeaning(AiStatus? s) => switch (s?.phase) {
+  AiPhase.ready => true,
+  AiPhase.indexing || AiPhase.paused => s!.indexed > 0,
+  _ => false,
+};
 
 /// Home screen: notes grouped under day headers (newest day first), with
 /// search, a calendar to jump to a day, and a button for a new note.
@@ -58,6 +79,14 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
   // Session-only; not persisted.
   bool _newestFirst = false;
 
+  // The "By meaning" results of [_meaningKey]; empty until they arrive.
+  _MeaningKey? _meaningKey;
+  List<String> _meaningIds = const [];
+  Timer? _meaningTimer;
+
+  /// Bumped with [_meaningKey]: older answers are dropped.
+  int _meaningRequest = 0;
+
   @override
   void initState() {
     super.initState();
@@ -90,6 +119,7 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
 
   @override
   void dispose() {
+    _meaningTimer?.cancel();
     _query.dispose();
     _queryFocus.dispose();
     super.dispose();
@@ -149,8 +179,37 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
     }
   }
 
-  /// [_filter] without the album or year that no longer has a chip.
-  SearchFilterState _activeFilter(Organizer organizer, List<int> years) {
+  /// Schedules the search for [key] if it is not the current one, dropping
+  /// the results of the previous one; null stops searching. [exclude] are the
+  /// keyword hits and [allowed] the notes passing the filters.
+  void _syncMeaning(
+    _MeaningKey? key, {
+    Set<String> exclude = const {},
+    Set<String> allowed = const {},
+  }) {
+    if (key == _meaningKey) return;
+    _meaningKey = key;
+    _meaningIds = const [];
+    _meaningTimer?.cancel();
+    final request = ++_meaningRequest;
+    if (key == null) return;
+    _meaningTimer = Timer(_meaningDebounce, () async {
+      final ids = await ref.read(semanticSearchProvider)(
+        key.query,
+        exclude: exclude,
+        passesFilters: allowed.contains,
+      );
+      if (!mounted || request != _meaningRequest) return;
+      setState(() => _meaningIds = ids);
+    });
+  }
+
+  /// [_filter] without the album, year or tag that no longer has a chip.
+  SearchFilterState _activeFilter(
+    Organizer organizer,
+    List<int> years,
+    List<TagLabel> tags,
+  ) {
     final albumId = _filter.albumId;
     return SearchFilterState(
       favorites: _filter.favorites,
@@ -158,6 +217,7 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
           ? albumId
           : null,
       year: years.contains(_filter.year) ? _filter.year : null,
+      tag: tags.any((t) => t.key == _filter.tag) ? _filter.tag : null,
     );
   }
 
@@ -168,6 +228,12 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
             ? null
             : organizer.albumById(f.albumId!)?.noteIds,
         year: f.year,
+        tagNoteIds: f.tag == null
+            ? null
+            : {
+                for (final MapEntry(:key, :value) in organizer.noteTags.entries)
+                  if (value.visible.contains(f.tag)) key,
+              },
       );
 
   PreferredSizeWidget _appBar(
@@ -317,29 +383,42 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
     );
   }
 
+  /// The keyword results [found], then the notes close [byMeaning].
   Widget _results(
     List<Note> found,
+    List<Note> byMeaning,
     Organizer? organizer,
     Set<String> selected,
   ) {
-    if (found.isEmpty) {
+    final l = AppLocalizations.of(context);
+    if (found.isEmpty && byMeaning.isEmpty) {
       return Center(
         child: Text(
-          AppLocalizations.of(context).noNotesMatch,
+          l.noNotesMatch,
           style: const TextStyle(color: NikkiColors.textDim, fontSize: 16),
         ),
       );
     }
+    // A null is the "By meaning" header.
+    final items = <Note?>[
+      ...found,
+      if (byMeaning.isNotEmpty) ...[null, ...byMeaning],
+    ];
     return ListView.builder(
       padding: const EdgeInsets.only(top: 8, bottom: 96),
-      itemCount: found.length,
-      itemBuilder: (context, i) => _card(
-        found[i],
-        organizer,
-        selected,
-        showDate: true,
-        highlightQuery: _query.text,
-      ),
+      itemCount: items.length,
+      itemBuilder: (context, i) {
+        final note = items[i];
+        if (note == null) return _SectionHeader(l.searchByMeaning);
+        return _card(
+          note,
+          organizer,
+          selected,
+          showDate: true,
+          // The words of a "By meaning" result need not match.
+          highlightQuery: i < found.length ? _query.text : null,
+        );
+      },
     );
   }
 
@@ -360,7 +439,16 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
           if (!n.deleted) n.entryDate.year,
       },
     ]..sort((a, b) => b.compareTo(a));
-    final filter = _activeFilter(chips, years);
+    final usedTags = {
+      for (final n in notes)
+        if (!n.deleted) ...chips.visibleTags(n.id),
+    };
+    final tags = [
+      for (final t in allTagLabels(AppLocalizations.of(context), chips))
+        if (usedTags.contains(t.key)) t,
+    ];
+    final filter = _activeFilter(chips, years, tags);
+    final filters = _searchFilters(filter, chips);
     // The search results, newest first; null to show the timeline: not
     // searching, or nothing typed and no chip selected.
     final found =
@@ -369,17 +457,46 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
             (_query.text.trim().isNotEmpty || !filter.isEmpty)
         ? [
             for (final g in groupByEntryDate(
-              searchNotes(
-                notes,
-                _query.text,
-                filters: _searchFilters(filter, chips),
-              ),
+              searchNotes(notes, _query.text, filters: filters),
             ))
               ...g.notes.reversed,
           ]
         : null;
+    // Watched even while not searching, so it is known at the first keystroke.
+    final canSearchByMeaning = ref.watch(
+      aiStatusProvider.select((s) => _canSearchByMeaning(s.value)),
+    );
+    var byMeaning = const <Note>[];
+    final query = _query.text.trim();
+    if (found != null && canSearchByMeaning && query.length >= 2) {
+      final exclude = {for (final n in found) n.id};
+      final allowed = {
+        for (final n in searchNotes(notes, '', filters: filters)) n.id: n,
+      };
+      _syncMeaning(
+        (
+          query: query,
+          favorites: filter.favorites,
+          albumId: filter.albumId,
+          year: filter.year,
+          tag: filter.tag,
+        ),
+        exclude: exclude,
+        allowed: allowed.keys.toSet(),
+      );
+      // Checked again: notes may have changed since the search.
+      byMeaning = [
+        for (final id in _meaningIds)
+          if (!exclude.contains(id)) ?allowed[id],
+      ];
+    } else {
+      _syncMeaning(null);
+    }
     // A note that left the view is no longer selected, even if it returns.
-    final selected = visibleSelection([for (final n in found ?? notes) n.id]);
+    final selected = visibleSelection([
+      for (final n in found ?? notes) n.id,
+      for (final n in byMeaning) n.id,
+    ]);
     final selecting = selected.isNotEmpty;
     return selectionBackScope(
       selecting: selecting,
@@ -396,6 +513,7 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
                   onChanged: (f) => setState(() => _filter = f),
                   organizer: chips,
                   years: years,
+                  tags: tags,
                 ),
               ),
         body: reading
@@ -405,7 +523,7 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
                 onOpen: _openNote,
               )
             : found != null
-            ? _results(found, organizer, selected)
+            ? _results(found, byMeaning, organizer, selected)
             : _timeline(groups, organizer, selected),
         floatingActionButton: selecting
             ? null
@@ -425,16 +543,28 @@ class _DayHeader extends ConsumerWidget {
   final DateTime day;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Padding(
+  Widget build(BuildContext context, WidgetRef ref) => _SectionHeader(
+    formatDayHeader(
+      day,
+      ref.watch(displayPrefsProvider).dateFormat,
+      appDateLocale(context),
+    ),
+  );
+}
+
+/// The heading of a group of notes.
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
     child: Semantics(
       header: true,
       child: Text(
-        formatDayHeader(
-          day,
-          ref.watch(displayPrefsProvider).dateFormat,
-          appDateLocale(context),
-        ),
+        text,
         style: Theme.of(context).textTheme.titleSmall
             ?.copyWith(color: NikkiColors.accent, fontWeight: FontWeight.w600),
       ),

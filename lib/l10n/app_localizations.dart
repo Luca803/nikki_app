@@ -1736,6 +1736,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tags: {names}'**
   String noteTagsLabel(String names);
+
+  /// No description provided for @searchByMeaning.
+  ///
+  /// In en, this message translates to:
+  /// **'By meaning'**
+  String get searchByMeaning;
+
+  /// No description provided for @mostFrequentThemes.
+  ///
+  /// In en, this message translates to:
+  /// **'Most frequent themes'**
+  String get mostFrequentThemes;
 }
 
 class _AppLocalizationsDelegate

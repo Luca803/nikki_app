@@ -64,7 +64,9 @@ class DiaryStats {
     required this.largestAlbum,
     required this.largestAlbumCount,
     required this.favoriteCount,
-  }) : notesPerDay = Map.unmodifiable(notesPerDay),
+    required Map<String, int> themeCounts,
+  }) : themeCounts = Map.unmodifiable(themeCounts),
+       notesPerDay = Map.unmodifiable(notesPerDay),
        _monthsByYear = monthsByYear,
        years = List.unmodifiable(
          monthsByYear.keys.toList()..sort((a, b) => b.compareTo(a)),
@@ -113,6 +115,10 @@ class DiaryStats {
   /// Favorites that are live notes.
   final int favoriteCount;
 
+  /// Live notes showing each tag, by theme id or personal tag id; tags on no
+  /// note are absent.
+  final Map<String, int> themeCounts;
+
   /// Words per note, rounded; 0 without notes.
   int get averageWords => noteCount == 0 ? 0 : (wordCount / noteCount).round();
 
@@ -122,7 +128,7 @@ class DiaryStats {
 }
 
 /// Statistics of the live notes in [notes] (deleted ones are ignored) and of
-/// [organizer]'s favorites and albums. [today] is the local date for the
+/// [organizer]'s favorites, albums and tags. [today] is the local date for the
 /// current streak.
 DiaryStats computeStats(
   Iterable<Note> notes, {
@@ -198,6 +204,13 @@ DiaryStats computeStats(
     }
   }
 
+  final themes = <String, int>{};
+  for (final id in liveIds) {
+    for (final tag in o.visibleTags(id)) {
+      themes[tag] = (themes[tag] ?? 0) + 1;
+    }
+  }
+
   return DiaryStats._(
     noteCount: live.length,
     wordCount: words,
@@ -214,5 +227,6 @@ DiaryStats computeStats(
     largestAlbum: largest,
     largestAlbumCount: largestCount,
     favoriteCount: o.favorites.where(liveIds.contains).length,
+    themeCounts: themes,
   );
 }

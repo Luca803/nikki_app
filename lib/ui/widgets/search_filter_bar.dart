@@ -3,21 +3,31 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../../organizer/organizer.dart';
 import '../theme.dart';
+import 'tag_chips.dart';
 
 /// The filter chips selected in search. Null and false mean off.
 class SearchFilterState {
-  const SearchFilterState({this.favorites = false, this.albumId, this.year});
+  const SearchFilterState({
+    this.favorites = false,
+    this.albumId,
+    this.year,
+    this.tag,
+  });
 
   final bool favorites;
   final String? albumId;
   final int? year;
 
-  bool get isEmpty => !favorites && albumId == null && year == null;
+  /// A theme id or a personal tag id.
+  final String? tag;
+
+  bool get isEmpty =>
+      !favorites && albumId == null && year == null && tag == null;
 }
 
-/// A horizontally scrolling row of filter chips: favorites, one per album and
-/// one per year in [years]. At most one album and one year are selected;
-/// tapping a selected chip clears it.
+/// A horizontally scrolling row of filter chips: favorites, one per album,
+/// one per year in [years] and one per tag in [tags]. At most one album, one
+/// year and one tag are selected; tapping a selected chip clears it.
 class SearchFilterBar extends StatelessWidget {
   const SearchFilterBar({
     super.key,
@@ -25,6 +35,7 @@ class SearchFilterBar extends StatelessWidget {
     required this.onChanged,
     required this.organizer,
     required this.years,
+    required this.tags,
   });
 
   final SearchFilterState value;
@@ -33,6 +44,9 @@ class SearchFilterBar extends StatelessWidget {
 
   /// In display order.
   final List<int> years;
+
+  /// In display order.
+  final List<TagLabel> tags;
 
   Widget _chip(
     String key,
@@ -59,7 +73,7 @@ class SearchFilterBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final SearchFilterState(:favorites, :albumId, :year) = value;
+    final SearchFilterState(:favorites, :albumId, :year, :tag) = value;
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -69,8 +83,12 @@ class SearchFilterBar extends StatelessWidget {
             'favorites',
             AppLocalizations.of(context).favorites,
             favorites,
-            (on) =>
-                SearchFilterState(favorites: on, albumId: albumId, year: year),
+            (on) => SearchFilterState(
+              favorites: on,
+              albumId: albumId,
+              year: year,
+              tag: tag,
+            ),
           ),
           for (final a in organizer.albums)
             _chip(
@@ -81,6 +99,7 @@ class SearchFilterBar extends StatelessWidget {
                 favorites: favorites,
                 albumId: on ? a.id : null,
                 year: year,
+                tag: tag,
               ),
             ),
           for (final y in years)
@@ -92,6 +111,19 @@ class SearchFilterBar extends StatelessWidget {
                 favorites: favorites,
                 albumId: albumId,
                 year: on ? y : null,
+                tag: tag,
+              ),
+            ),
+          for (final t in tags)
+            _chip(
+              'tag-${t.key}',
+              t.name,
+              t.key == tag,
+              (on) => SearchFilterState(
+                favorites: favorites,
+                albumId: albumId,
+                year: year,
+                tag: on ? t.key : null,
               ),
             ),
         ],

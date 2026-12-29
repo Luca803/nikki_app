@@ -4,6 +4,7 @@ import 'package:intl/date_symbol_data_local.dart';
 // Flutter's keyboard LockState clashes with ours.
 import 'package:material_ui/material_ui.dart' hide LockState;
 import 'package:nikki/notes/note.dart';
+import 'package:nikki/organizer/organizer.dart';
 import 'package:nikki/ui/preferences.dart';
 import 'package:nikki/ui/screens/favorites_screen.dart';
 import 'package:nikki/ui/screens/note_editor_screen.dart';
@@ -454,5 +455,55 @@ void main() {
         expect(scale(t), moreOrLessEquals(first, epsilon: 0.01), reason: t);
       }
     }
+  });
+  testWidgets('the eight most frequent themes are charted, most used first', (
+    tester,
+  ) async {
+    final notes = fixture();
+    await startStats(
+      tester,
+      notes: notes,
+      prepare: (s) async {
+        await s.notes.loadAll();
+        await s.organizer.load();
+        await s.organizer.update((o) {
+          var next = o.addPersonalTag(name: 'Orto');
+          final orto = next.personalTags.single.id;
+          // Orto on three notes, stress on two, the other themes on one.
+          next = next.addTag([for (final n in notes) n.id], orto);
+          next = next.addTag([notes[0].id, notes[1].id], 'stress');
+          for (final theme in ThemeTag.values) {
+            next = next.addTag([notes[0].id], theme.id);
+          }
+          return next;
+        });
+      },
+    );
+    await openStats(tester);
+    expect(find.text('Most frequent themes'), findsOneWidget);
+    Finder bar(String label) => find.bySemanticsLabel(label);
+    final handle = tester.ensureSemantics();
+    await tester.pump();
+    expect(bar('Orto: 3'), findsOneWidget);
+    expect(bar('Stress: 2'), findsOneWidget);
+    expect(find.text('Work'), findsOneWidget);
+    // Nine tags in use: the last in tag order with one note is left out.
+    expect(find.text('Love'), findsNothing);
+    expect(
+      tester.getTopLeft(find.text('Orto')).dy,
+      lessThan(tester.getTopLeft(find.text('Stress')).dy),
+    );
+    expect(
+      tester.getTopLeft(find.text('Stress')).dy,
+      lessThan(tester.getTopLeft(find.text('Work')).dy),
+    );
+    handle.dispose();
+  });
+
+  testWidgets('without tags there is no themes chart', (tester) async {
+    await startStats(tester, notes: fixture());
+    await openStats(tester);
+    expect(find.text('Notes per month'), findsOneWidget);
+    expect(find.text('Most frequent themes'), findsNothing);
   });
 }

@@ -317,6 +317,21 @@ void main() {
       );
     });
   });
+
+  test('theme counts are the visible tags of the live notes', () {
+    final a = note(today), b = note(today), gone = note(today, deleted: true);
+    var o = Organizer.empty.addPersonalTag(name: 'Orto');
+    final orto = o.personalTags.single.id;
+    o = o
+        .setAutoTags(a.id, {'salute', 'sonno'})
+        .removeTag([a.id], 'sonno')
+        .addTag([a.id, b.id, gone.id, 'dangling'], orto)
+        .addTag([b.id], 'salute')
+        .addTag([gone.id], 'amore');
+    final s = computeStats([a, b, gone], today: today, organizer: o);
+    expect(s.themeCounts, {'salute': 2, orto: 2});
+    expect(computeStats([a], today: today).themeCounts, isEmpty);
+  });
 }
 
 extension<T> on T {

@@ -438,7 +438,7 @@ typedef SemanticSearch = Future<List<String>> Function(
 });
 
 final semanticSearchProvider = Provider<SemanticSearch>(
-  (ref) => ref.watch(appServicesProvider).ai.searchByMeaning,
+  (ref) => ref.watch(aiServiceProvider).searchByMeaning,
 );
 
 /// A day the Diary tab should scroll to, set by another tab (for example a
