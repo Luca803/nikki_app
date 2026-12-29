@@ -12,6 +12,8 @@ import '../backup/sftp_config.dart';
 import '../crypto/kdf.dart';
 import '../notes/note.dart';
 import '../notes/note_repository.dart';
+import '../organizer/organizer.dart';
+import '../organizer/organizer_store.dart';
 import '../vault/secret_store.dart';
 import '../vault/vault_service.dart';
 
@@ -30,6 +32,7 @@ class AppServices {
     required this.secrets,
     required this.vault,
     required this.notes,
+    required this.organizer,
     required this.backup,
     required this.scheduler,
     required this.sftp,
@@ -55,6 +58,7 @@ class AppServices {
       secrets: secrets,
       vault: vault,
       notes: notes,
+      organizer: _organizerStore(root, vault, notes),
       backup: backup,
       scheduler: BackupScheduler(
         run: backup.runBackup,
@@ -124,6 +128,7 @@ class AppServices {
       return b;
     }
 
+    final notes = NoteRepository(root: root, dek: () => vault.dek);
     final backup = BackupService(
       root: root,
       vault: vault,
@@ -135,7 +140,8 @@ class AppServices {
       root: root,
       secrets: secrets,
       vault: vault,
-      notes: NoteRepository(root: root, dek: () => vault.dek),
+      notes: notes,
+      organizer: _organizerStore(root, vault, notes),
       backup: backup,
       scheduler: BackupScheduler(
         run: backup.runBackup,
@@ -146,10 +152,21 @@ class AppServices {
     );
   }
 
+  static OrganizerStore _organizerStore(
+    Directory root,
+    VaultService vault,
+    NoteRepository notes,
+  ) => OrganizerStore(
+    root: root,
+    dek: () => vault.dek,
+    liveNoteIds: () => {for (final n in notes.notes) n.id},
+  );
+
   final Directory root;
   final SecretStore secrets;
   final VaultService vault;
   final NoteRepository notes;
+  final OrganizerStore organizer;
   final BackupService backup;
   final BackupScheduler scheduler;
   final SftpConfigStore sftp;
@@ -196,11 +213,12 @@ class LockController extends Notifier<LockState> {
   /// Bumped by [lock]; lets [markUnlocked] detect a lock that raced it.
   int _generation = 0;
 
-  /// Loads the notes, then switches to [LockState.unlocked]. Call after the
-  /// vault was unlocked by setup, unlock, recovery or restore.
+  /// Loads the notes and the organizer, then switches to
+  /// [LockState.unlocked]. Call after the vault was unlocked by setup, unlock,
+  /// recovery or restore.
   ///
-  /// If [lock] runs while the notes load, or the vault is no longer unlocked
-  /// when they finish, the loaded notes are dropped and the state becomes
+  /// If [lock] runs while they load, or the vault is no longer unlocked
+  /// when they finish, the loaded data is dropped and the state becomes
   /// [LockState.locked], never [LockState.unlocked].
   Future<void> markUnlocked() async {
     final s = _services;
@@ -208,12 +226,14 @@ class LockController extends Notifier<LockState> {
     bool stale() => generation != _generation || !s.vault.isUnlocked;
     try {
       await s.notes.loadAll();
+      await s.organizer.load();
     } catch (_) {
       if (!stale()) rethrow;
     }
     if (stale()) {
       // A vault exists: it was just created, unlocked, recovered or restored.
       s.notes.clear();
+      s.organizer.clear();
       state = LockState.locked;
       return;
     }
@@ -245,13 +265,14 @@ class LockController extends Notifier<LockState> {
     lock();
   }
 
-  /// Drops the DEK and the decrypted notes. Safe in any state; also cancels
-  /// a [markUnlocked] in progress.
+  /// Drops the DEK, the decrypted notes and the organizer. Safe in any state;
+  /// also cancels a [markUnlocked] in progress.
   void lock() {
     _generation++;
     final s = _services;
     s.vault.lock();
     s.notes.clear();
+    s.organizer.clear();
     if (state == LockState.unlocked) state = LockState.locked;
   }
 }
@@ -291,5 +312,16 @@ final notesProvider = StreamProvider<List<Note>>((ref) async* {
   yield repo.notes;
   await for (final _ in repo.changes) {
     yield repo.notes;
+  }
+});
+
+/// Favorites and albums; re-emits on every organizer change and lock-state
+/// change.
+final organizerProvider = StreamProvider<Organizer>((ref) async* {
+  final store = ref.watch(appServicesProvider).organizer;
+  ref.watch(lockProvider);
+  yield store.current;
+  await for (final _ in store.changes) {
+    yield store.current;
   }
 });

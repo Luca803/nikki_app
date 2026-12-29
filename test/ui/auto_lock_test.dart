@@ -147,6 +147,7 @@ void main() {
           secrets: s.secrets,
           vault: s.vault,
           notes: repo,
+          organizer: s.organizer,
           backup: s.backup,
           scheduler: s.scheduler,
           sftp: s.sftp,

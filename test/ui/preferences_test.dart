@@ -29,6 +29,7 @@ Future<ProviderContainer> _container(
     secrets: secrets,
     vault: mem.vault,
     notes: mem.notes,
+    organizer: mem.organizer,
     backup: mem.backup,
     scheduler: mem.scheduler,
     sftp: mem.sftp,

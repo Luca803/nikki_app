@@ -570,6 +570,7 @@ void main() {
         secrets: _ReadOnlyStore(),
         vault: s.vault,
         notes: s.notes,
+        organizer: s.organizer,
         backup: s.backup,
         scheduler: s.scheduler,
         sftp: s.sftp,

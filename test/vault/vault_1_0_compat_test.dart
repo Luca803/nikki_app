@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nikki/crypto/kdf.dart';
 import 'package:nikki/notes/note_repository.dart';
+import 'package:nikki/organizer/organizer.dart';
+import 'package:nikki/organizer/organizer_store.dart';
 import 'package:nikki/vault/secret_store.dart';
 import 'package:nikki/vault/vault_file.dart';
 import 'package:nikki/vault/vault_service.dart';
@@ -110,5 +112,22 @@ void main() {
     final v = service(native: true);
     await v.recover(phrase, '135790');
     await expectNote(v);
+  });
+
+  test('a 1.1 diary opens with all notes and an empty organizer', () async {
+    final v = service(native: true);
+    expect(await v.unlock(pin), isA<Unlocked>());
+    await expectNote(v);
+    final organizer = OrganizerStore(
+      root: root,
+      dek: () => v.dek,
+      liveNoteIds: () => {noteId},
+    );
+    await organizer.load();
+    expect(organizer.current, same(Organizer.empty));
+    expect(
+      await File('${root.path}/${OrganizerStore.fileName}').exists(),
+      isFalse,
+    );
   });
 }
