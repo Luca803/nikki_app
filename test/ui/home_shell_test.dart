@@ -64,10 +64,10 @@ void main() {
     expect(find.byType(FloatingActionButton), findsNothing);
   });
 
-  testWidgets('Statistics shows "Coming soon"', (tester) async {
+  testWidgets('the Statistics tab shows the statistics screen', (tester) async {
     await startUnlocked(tester);
     await openTab(tester, 'stats');
-    expect(find.text('Coming soon'), findsOneWidget);
+    expect(find.byKey(const ValueKey('stats')), findsOneWidget);
   });
 
   testWidgets('opening a note hides the bar', (tester) async {

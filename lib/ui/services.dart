@@ -334,3 +334,18 @@ final organizerProvider = StreamProvider<Organizer>((ref) async* {
     yield store.current;
   }
 });
+
+/// A day the Diary tab should scroll to, set by another tab (for example a
+/// Statistics heatmap day) and cleared by the timeline once it has jumped.
+class DiaryJumpController extends Notifier<DateTime?> {
+  @override
+  DateTime? build() => null;
+
+  void request(DateTime day) => state = DateTime(day.year, day.month, day.day);
+
+  void clear() => state = null;
+}
+
+final diaryJumpProvider = NotifierProvider<DiaryJumpController, DateTime?>(
+  DiaryJumpController.new,
+);

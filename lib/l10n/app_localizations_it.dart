@@ -595,9 +595,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get navStats => 'Statistiche';
 
   @override
-  String get comingSoon => 'In arrivo';
-
-  @override
   String get favorites => 'Preferite';
 
   @override
@@ -677,4 +674,112 @@ class AppLocalizationsIt extends AppLocalizations {
   String albumColor(int number) {
     return 'Colore $number';
   }
+
+  @override
+  String get statsEmpty =>
+      'Ancora nessuna statistica. Scrivi la tua prima nota e compariranno qui.';
+
+  @override
+  String get statNotes => 'Note';
+
+  @override
+  String get statWords => 'Parole';
+
+  @override
+  String get statAverageWords => 'Parole per nota';
+
+  @override
+  String get statDaysWritten => 'Giorni di scrittura';
+
+  @override
+  String get statCurrentStreak => 'Serie attuale';
+
+  @override
+  String get statLongestStreak => 'Serie più lunga';
+
+  @override
+  String dayCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count giorni',
+      one: '1 giorno',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get heatmapTitle => 'Attività';
+
+  @override
+  String heatmapSummaryRecent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Hai scritto in $count giorni negli ultimi 12 mesi',
+      one: 'Hai scritto in 1 giorno negli ultimi 12 mesi',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String heatmapSummaryYear(int count, String year) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Hai scritto in $count giorni nel $year',
+      one: 'Hai scritto in 1 giorno nel $year',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get previousYear => 'Anno precedente';
+
+  @override
+  String get nextYear => 'Anno successivo';
+
+  @override
+  String get notesPerMonth => 'Note per mese';
+
+  @override
+  String get notesPerWeekday => 'Per giorno della settimana';
+
+  @override
+  String get notesPerTimeOfDay => 'Per momento della giornata';
+
+  @override
+  String get timeNight => 'Notte';
+
+  @override
+  String get timeMorning => 'Mattina';
+
+  @override
+  String get timeAfternoon => 'Pomeriggio';
+
+  @override
+  String get timeEvening => 'Sera';
+
+  @override
+  String get curiosities => 'Curiosità';
+
+  @override
+  String get longestNote => 'Nota più lunga';
+
+  @override
+  String wordCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count parole',
+      one: '1 parola',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get firstNote => 'Prima nota';
+
+  @override
+  String get largestAlbum => 'Album più grande';
 }

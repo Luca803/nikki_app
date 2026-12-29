@@ -1131,12 +1131,6 @@ abstract class AppLocalizations {
   /// **'Statistics'**
   String get navStats;
 
-  /// No description provided for @comingSoon.
-  ///
-  /// In en, this message translates to:
-  /// **'Coming soon'**
-  String get comingSoon;
-
   /// No description provided for @favorites.
   ///
   /// In en, this message translates to:
@@ -1262,6 +1256,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Color {number}'**
   String albumColor(int number);
+
+  /// No description provided for @statsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No statistics yet. Write your first note and they will appear here.'**
+  String get statsEmpty;
+
+  /// No description provided for @statNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get statNotes;
+
+  /// No description provided for @statWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Words'**
+  String get statWords;
+
+  /// No description provided for @statAverageWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Words per note'**
+  String get statAverageWords;
+
+  /// No description provided for @statDaysWritten.
+  ///
+  /// In en, this message translates to:
+  /// **'Days written'**
+  String get statDaysWritten;
+
+  /// No description provided for @statCurrentStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Current streak'**
+  String get statCurrentStreak;
+
+  /// No description provided for @statLongestStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Longest streak'**
+  String get statLongestStreak;
+
+  /// No description provided for @dayCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String dayCount(int count);
+
+  /// No description provided for @heatmapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity'**
+  String get heatmapTitle;
+
+  /// No description provided for @heatmapSummaryRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day written in the last 12 months} other{{count} days written in the last 12 months}}'**
+  String heatmapSummaryRecent(int count);
+
+  /// No description provided for @heatmapSummaryYear.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day written in {year}} other{{count} days written in {year}}}'**
+  String heatmapSummaryYear(int count, String year);
+
+  /// No description provided for @previousYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous year'**
+  String get previousYear;
+
+  /// No description provided for @nextYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Next year'**
+  String get nextYear;
+
+  /// No description provided for @notesPerMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes per month'**
+  String get notesPerMonth;
+
+  /// No description provided for @notesPerWeekday.
+  ///
+  /// In en, this message translates to:
+  /// **'By day of the week'**
+  String get notesPerWeekday;
+
+  /// No description provided for @notesPerTimeOfDay.
+  ///
+  /// In en, this message translates to:
+  /// **'By time of day'**
+  String get notesPerTimeOfDay;
+
+  /// No description provided for @timeNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Night'**
+  String get timeNight;
+
+  /// No description provided for @timeMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning'**
+  String get timeMorning;
+
+  /// No description provided for @timeAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Afternoon'**
+  String get timeAfternoon;
+
+  /// No description provided for @timeEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Evening'**
+  String get timeEvening;
+
+  /// No description provided for @curiosities.
+  ///
+  /// In en, this message translates to:
+  /// **'Curiosities'**
+  String get curiosities;
+
+  /// No description provided for @longestNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Longest note'**
+  String get longestNote;
+
+  /// No description provided for @wordCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 word} other{{count} words}}'**
+  String wordCount(int count);
+
+  /// No description provided for @firstNote.
+  ///
+  /// In en, this message translates to:
+  /// **'First note'**
+  String get firstNote;
+
+  /// No description provided for @largestAlbum.
+  ///
+  /// In en, this message translates to:
+  /// **'Largest album'**
+  String get largestAlbum;
 }
 
 class _AppLocalizationsDelegate

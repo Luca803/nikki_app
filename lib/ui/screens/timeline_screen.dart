@@ -56,6 +56,32 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
   bool _newestFirst = false;
 
   @override
+  void initState() {
+    super.initState();
+    // A jump requested before this tab was first built.
+    _handleJumpRequest();
+  }
+
+  /// After the next frame (when this tab is shown), consumes a
+  /// [diaryJumpProvider] request: leaves search and scrolls to the day.
+  /// The reading view has no day list, so there the request only clears.
+  void _handleJumpRequest() {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      final day = ref.read(diaryJumpProvider);
+      if (day == null) return;
+      ref.read(diaryJumpProvider.notifier).clear();
+      if (_searching) {
+        _closeSearch();
+        await WidgetsBinding.instance.endOfFrame;
+        if (!mounted) return;
+      }
+      final notes = ref.read(notesProvider).value ?? const <Note>[];
+      await _scrollToDay(groupByEntryDate(notes), day);
+    });
+  }
+
+  @override
   void dispose() {
     _query.dispose();
     _queryFocus.dispose();
@@ -89,7 +115,12 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
       ),
     );
     if (picked == null || !mounted) return;
-    final g = jumpTargetIndex([for (final g in groups) g.date], picked);
+    await _scrollToDay(groups, picked);
+  }
+
+  /// Scrolls the timeline to [day], or the nearest earlier day with notes.
+  Future<void> _scrollToDay(List<DayGroup> groups, DateTime day) async {
+    final g = jumpTargetIndex([for (final g in groups) g.date], day);
     if (g == null || !_scroll.isAttached) return;
     // Each header is followed by its notes.
     var index = 0;
@@ -306,6 +337,9 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<DateTime?>(diaryJumpProvider, (_, day) {
+      if (day != null) _handleJumpRequest();
+    });
     final notes = ref.watch(notesProvider).value ?? const <Note>[];
     final groups = groupByEntryDate(notes);
     final view = ref.watch(displayPrefsProvider).homeView;

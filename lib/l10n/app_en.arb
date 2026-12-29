@@ -290,7 +290,6 @@
   "navDiary": "Diary",
   "navAlbums": "Albums",
   "navStats": "Statistics",
-  "comingSoon": "Coming soon",
   "favorites": "Favorites",
   "selectedCount": "{count} selected",
   "@selectedCount": {
@@ -332,5 +331,61 @@
         "type": "int"
       }
     }
-  }
+  },
+  "statsEmpty": "No statistics yet. Write your first note and they will appear here.",
+  "statNotes": "Notes",
+  "statWords": "Words",
+  "statAverageWords": "Words per note",
+  "statDaysWritten": "Days written",
+  "statCurrentStreak": "Current streak",
+  "statLongestStreak": "Longest streak",
+  "dayCount": "{count, plural, =1{1 day} other{{count} days}}",
+  "@dayCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "heatmapTitle": "Activity",
+  "heatmapSummaryRecent": "{count, plural, =1{1 day written in the last 12 months} other{{count} days written in the last 12 months}}",
+  "@heatmapSummaryRecent": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "heatmapSummaryYear": "{count, plural, =1{1 day written in {year}} other{{count} days written in {year}}}",
+  "@heatmapSummaryYear": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "previousYear": "Previous year",
+  "nextYear": "Next year",
+  "notesPerMonth": "Notes per month",
+  "notesPerWeekday": "By day of the week",
+  "notesPerTimeOfDay": "By time of day",
+  "timeNight": "Night",
+  "timeMorning": "Morning",
+  "timeAfternoon": "Afternoon",
+  "timeEvening": "Evening",
+  "curiosities": "Curiosities",
+  "longestNote": "Longest note",
+  "wordCount": "{count, plural, =1{1 word} other{{count} words}}",
+  "@wordCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "firstNote": "First note",
+  "largestAlbum": "Largest album"
 }
