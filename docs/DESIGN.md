@@ -165,10 +165,16 @@ note:
 - Tags of notes that no longer exist are pruned with the same rule as
   favorites and albums (the ids of unreadable notes are kept).
 - 1.4 reads versions 1 and 2 and always writes version 2. 1.2 and 1.3 do
-  not know version 2: they treat the file as unreadable and rename it to
-  `organizer.nikki.bad`, so favorites, albums and tags disappear in those
-  versions (the data stays in the renamed file and on the server). The
-  release notes say not to downgrade below 1.4 after using tags.
+  not know version 2, and going back below 1.4 is not supported. Android
+  refuses to install them over 1.4 (lower version code), so the only way
+  back is to uninstall and restore. Their restore skips an organizer it
+  cannot decode (no local copy is written, not even a `.bad` file), and
+  their first favorite or album change writes a version 1 organizer that
+  the next backup uploads over the server's version 2 copy: favorites,
+  albums and tags are then lost for good. (An existing version 2 file that
+  they open locally is renamed to `organizer.nikki.bad`, but the same
+  overwrite of the server copy follows.) Notes are never affected. The
+  README and the release notes say so.
 
 ### Semantic index (1.4)
 
@@ -201,7 +207,8 @@ releases). Their URLs, sizes and SHA-256 are compiled into the app
 
 - **Download.** Only when the user turns the feature on (or taps Download
   or Retry), only over https (every redirect is checked), optionally on
-  Wi-Fi only. Partial files are resumed with HTTP Range requests. Each
+  Wi-Fi only (checked before each file request; without Wi-Fi it fails
+  with "No Wi-Fi" until Retry). Partial files are resumed with HTTP Range requests. Each
   file is written to a temporary name and renamed only after its size and
   SHA-256 match; a mismatch deletes it. Nothing personal is sent.
 - **Verification.** `manifest.json` is written last, after every file
@@ -420,9 +427,13 @@ then its automatic tags are updated; a deleted note leaves the index.
 
 **Lock and unlock.** After the notes and the organizer are loaded, the
 model starts in the background; unlock never waits for it. Locking (also
-the auto-lock after the grace period) stops the model, kills the isolate,
-cancels any work in flight and drops the index and every note text from
-memory in the same turn as the vault lock. A download in progress is
+the auto-lock after the grace period) stops the model, cancels any work
+in flight and drops the index and every note text held by the main
+isolate in the same turn as the vault lock. The worker isolate is asked to
+close and is killed if it does not within a few seconds (longer while the
+model is still loading), so a text it is embedding at that moment can
+outlive the lock briefly inside that isolate; it keeps nothing after
+answering. A download in progress is
 paused by the lock and resumed after the next unlock. Nothing runs while
 locked.
 
@@ -430,9 +441,10 @@ locked.
 error, out of memory in the isolate) moves the status to an error and
 leaves the app as it is without the feature: keyword search and unlock
 keep working. The number of model failures in a row is stored (in secure
-storage, with the feature settings). While a session runs, the stored
-count is one more than the real one, as a marker; a clean stop takes the
-marker back. A crash that kills the process (a native crash or an
+storage, with the feature settings). From the start of a session until
+its first full pass completes, the stored count is one more than the real
+one, as a marker; a clean stop, or a completed pass, takes the marker
+back. A crash that kills the process (a native crash or an
 out-of-memory kill) therefore still counts. After one failure the next
 unlock tries again; after two in a row the model is not loaded again until
 the user taps Retry, so a failing model cannot cause a crash loop. The

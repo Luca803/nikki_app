@@ -140,9 +140,9 @@ Smart search and theme tags are off until you turn them on in
   an on-device language model (EmbeddingGemma 2, about 210 MB, Apache-2.0)
   from this project's own GitHub release. The download addresses and the
   SHA-256 of every file are fixed in the app, and a file that does not
-  match is deleted. By default it waits for Wi-Fi. This download is the
-  only network request smart search makes, and it sends nothing about you
-  or your notes.
+  match is deleted. By default it starts only on Wi-Fi. This download is
+  the only network request smart search makes, and it sends nothing about
+  you or your notes.
 - **Your text never leaves the phone.** The model runs on the phone, only
   while the diary is unlocked. When the diary locks, it is stopped and
   the decrypted text and the index are dropped from memory.
@@ -159,10 +159,12 @@ Smart search and theme tags are off until you turn them on in
 - **Delete model and index** in Settings removes the model files and the
   index; your notes and tags stay.
 
-Once you use tags, do not install Nikki 1.3 or older over 1.4. The older
-app cannot read the newer file of favorites, albums and tags: it sets the
-file aside (renamed on the phone, not deleted) and shows no favorites,
-albums or tags. Your notes are not affected.
+**Going back below 1.4 is not supported.** Android does not install an
+older version over a newer one, so going back means uninstalling and
+restoring from the backup. Nikki 1.3 and older cannot read the 1.4 file of
+favorites, albums and tags: they restore none of them, and the first
+favorite or album change there replaces the backed-up copy, so favorites,
+albums and tags are lost for good. Notes are never affected.
 
 ## Security model
 
