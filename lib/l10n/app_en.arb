@@ -118,6 +118,17 @@
   "moreOptions": "More options",
   "noteTitle": "Title",
   "changeDate": "Change date",
+  "noteDate": "Date",
+  "dateHint": "{format, select, dmy{DD/MM/YYYY} mdy{MM/DD/YYYY} other{YYYY-MM-DD}}",
+  "@dateHint": {
+    "description": "Shown in the empty date field.",
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "invalidDate": "Enter a valid date between 1900 and 2100",
   "noteCreatedEdited": "Created {created} · Edited {edited}",
   "@noteCreatedEdited": {
     "description": "Both values are a formatted date and time.",

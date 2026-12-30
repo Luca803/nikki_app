@@ -17,7 +17,7 @@ import '../preferences.dart';
 import '../services.dart';
 import '../theme.dart';
 import '../widgets/album_picker_sheet.dart';
-import '../widgets/day_calendar.dart';
+import '../widgets/date_sheet.dart';
 import '../widgets/tag_chips.dart';
 import '../widgets/tag_picker_sheet.dart';
 
@@ -234,15 +234,11 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
     for (final n in ref.read(notesProvider).value ?? const <Note>[]) {
       markers.putIfAbsent(n.entryDate, () => []).add(n);
     }
-    final picked = await showModalBottomSheet<DateTime>(
-      context: context,
-      showDragHandle: true,
-      backgroundColor: NikkiColors.surface,
-      builder: (context) => _DateSheet(
-        selected: _entryDate,
-        format: ref.read(displayPrefsProvider).dateFormat,
-        markers: markers,
-      ),
+    final picked = await showDateSheet(
+      context,
+      selected: _entryDate,
+      format: ref.read(displayPrefsProvider).dateFormat,
+      markers: markers,
     );
     if (picked == null || !mounted) return;
     final day = DateTime(picked.year, picked.month, picked.day);
@@ -490,37 +486,4 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
       ),
     );
   }
-}
-
-/// Bottom sheet with the calendar; its header shows the selected date in the
-/// chosen format. Pops with the picked day.
-class _DateSheet extends StatelessWidget {
-  const _DateSheet({
-    required this.selected,
-    required this.format,
-    required this.markers,
-  });
-
-  final DateTime selected;
-  final DateFormatChoice format;
-  final Map<DateTime, List<Note>> markers;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Text(
-        formatDate(selected, format),
-        key: const ValueKey('selected-date'),
-        style: Theme.of(context).textTheme.titleMedium
-            ?.copyWith(color: NikkiColors.text),
-      ),
-      const SizedBox(height: 8),
-      DayCalendar(
-        selected: selected,
-        markers: markers,
-        onSelected: (d) => Navigator.of(context).pop(d),
-      ),
-    ],
-  );
 }

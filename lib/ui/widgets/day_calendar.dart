@@ -17,7 +17,8 @@ class DayCalendar extends StatefulWidget {
     this.markers = const {},
   });
 
-  /// The day shown as selected (and the month first shown), if any.
+  /// The day shown as selected, if any; its month is shown first and
+  /// whenever it changes.
   final DateTime? selected;
   final Map<DateTime, List<Note>> markers;
   final ValueChanged<DateTime> onSelected;
@@ -27,10 +28,15 @@ class DayCalendar extends StatefulWidget {
 }
 
 class _DayCalendarState extends State<DayCalendar> {
-  static final _first = DateTime(1900);
-  static final _last = DateTime(2100, 12, 31);
   late DateTime _focused = widget.selected ?? DateTime.now();
   PageController? _pages;
+
+  @override
+  void didUpdateWidget(DayCalendar old) {
+    super.didUpdateWidget(old);
+    final selected = widget.selected;
+    if (selected != null && selected != old.selected) _focused = selected;
+  }
 
   List<Note> _events(DateTime d) =>
       widget.markers[DateTime(d.year, d.month, d.day)] ?? const [];
@@ -82,8 +88,8 @@ class _DayCalendarState extends State<DayCalendar> {
             ),
             TableCalendar<Note>(
               locale: locale,
-              firstDay: _first,
-              lastDay: _last,
+              firstDay: firstEntryDay,
+              lastDay: lastEntryDay,
               focusedDay: _focused,
               headerVisible: false,
               startingDayOfWeek: StartingDayOfWeek.monday,

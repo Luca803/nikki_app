@@ -137,9 +137,8 @@ class _AlbumPickerState extends ConsumerState<_AlbumPicker> {
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
             child: Text(
               l.addCountTo(widget.noteIds.length),
-              style: Theme.of(
-                context,
-              ).textTheme.titleLarge?.copyWith(color: NikkiColors.text),
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(color: NikkiColors.text),
             ),
           ),
           Flexible(

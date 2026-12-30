@@ -271,6 +271,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get changeDate => 'Change date';
 
   @override
+  String get noteDate => 'Date';
+
+  @override
+  String dateHint(String format) {
+    String _temp0 = intl.Intl.selectLogic(format, {
+      'dmy': 'DD/MM/YYYY',
+      'mdy': 'MM/DD/YYYY',
+      'other': 'YYYY-MM-DD',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get invalidDate => 'Enter a valid date between 1900 and 2100';
+
+  @override
   String noteCreatedEdited(String created, String edited) {
     return 'Created $created · Edited $edited';
   }

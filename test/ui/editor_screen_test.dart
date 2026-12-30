@@ -22,6 +22,25 @@ Finder onCard(String text) =>
 TextEditingController bodyController(WidgetTester tester) =>
     tester.widget<TextField>(find.byKey(bodyKey)).controller!;
 
+final dateFieldFinder = find.byKey(const ValueKey('selected-date'));
+
+TextField dateField(WidgetTester tester) =>
+    tester.widget<TextField>(dateFieldFinder);
+
+/// Starts with a note of 10 March 2026 and opens its date sheet.
+Future<(TestApp, Note)> openDateSheet(WidgetTester tester) async {
+  final note = Note.create(now: DateTime(2026, 3, 10, 8))
+      .copyWith(title: 'Dated');
+  final app = await startUnlocked(tester, notes: [note]);
+  await tester.tap(find.text('Dated'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('entry-date')));
+  await tester.pumpAndSettle();
+  return (app, note);
+}
+
+final dateDone = find.widgetWithText(FilledButton, 'Done');
+
 Future<void> openNew(WidgetTester tester) async {
   await tester.tap(find.byTooltip('New note'));
   await tester.pumpAndSettle();
@@ -122,10 +141,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('entry-date')));
     await tester.pumpAndSettle();
     expect(find.byType(DayCalendar), findsOneWidget);
-    expect(
-      tester.widget<Text>(find.byKey(const ValueKey('selected-date'))).data,
-      '10/03/2026',
-    );
+    expect(dateField(tester).controller!.text, '10/03/2026');
     await tester.tap(find.text('20'));
     await tester.pumpAndSettle();
     expect(find.byType(DayCalendar), findsNothing);
@@ -168,10 +184,82 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('entry-date')));
     await tester.pumpAndSettle();
+    expect(dateField(tester).controller!.text, '2026-03-10');
+  });
+
+  testWidgets('a typed date moves the calendar and Done saves it', (
+    tester,
+  ) async {
+    final (app, note) = await openDateSheet(tester);
+    await tester.enterText(dateFieldFinder, '05/11/1998');
+    await tester.pumpAndSettle();
+    expect(find.text('November 1998'), findsOneWidget);
+    await tester.tap(dateDone);
+    await tester.pumpAndSettle();
+    expect(find.byType(DayCalendar), findsNothing);
+    expect(find.text('05/11/1998'), findsOneWidget);
+    await goBack(tester);
+    await pumpUntilFound(tester, find.text(header(DateTime(1998, 11, 5))));
+    final saved = app.services.notes.byId(note.id)!;
+    expect(saved.entryDate, DateTime(1998, 11, 5));
+    expect(saved.createdAt, note.createdAt);
+  });
+
+  testWidgets('the keyboard action confirms a typed date', (tester) async {
+    await openDateSheet(tester);
+    await tester.enterText(dateFieldFinder, '05/11/1998');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.byType(DayCalendar), findsNothing);
+    expect(find.text('05/11/1998'), findsOneWidget);
+  });
+
+  testWidgets('a date that does not exist is an error and cannot be saved', (
+    tester,
+  ) async {
+    await openDateSheet(tester);
+    const error = 'Enter a valid date between 1900 and 2100';
+    bool canSave() => tester.widget<FilledButton>(dateDone).onPressed != null;
+    expect(canSave(), isTrue);
+
+    // Unfinished: not saved, but no error while typing.
+    await tester.enterText(dateFieldFinder, '31/02');
+    await tester.pumpAndSettle();
+    expect((canSave(), find.text(error).evaluate().length), (false, 0));
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.byType(DayCalendar), findsOneWidget);
+    expect(find.text(error), findsOneWidget);
+
+    for (final text in ['31/02/2026', '01/01/1899']) {
+      await tester.enterText(dateFieldFinder, text);
+      await tester.pumpAndSettle();
+      expect((canSave(), find.text(error).evaluate().length), (false, 1));
+    }
+    await tester.enterText(dateFieldFinder, '28/02/2026');
+    await tester.pumpAndSettle();
+    expect((canSave(), find.text(error).evaluate().length), (true, 0));
+  });
+
+  testWidgets('tapping the date selects it all, to type over it', (
+    tester,
+  ) async {
+    await openDateSheet(tester);
+    await tester.tap(dateFieldFinder);
+    await tester.pumpAndSettle();
     expect(
-      tester.widget<Text>(find.byKey(const ValueKey('selected-date'))).data,
-      '2026-03-10',
+      dateField(tester).controller!.selection,
+      const TextSelection(baseOffset: 0, extentOffset: 10),
     );
+  });
+
+  testWidgets('the date sheet fits above the keyboard', (tester) async {
+    await openDateSheet(tester);
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 900);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(tester.getBottomLeft(dateFieldFinder).dy, lessThan(340));
   });
 
   testWidgets('toolbar bold wraps selected text with **', (tester) async {

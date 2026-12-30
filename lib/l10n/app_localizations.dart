@@ -567,6 +567,24 @@ abstract class AppLocalizations {
   /// **'Change date'**
   String get changeDate;
 
+  /// No description provided for @noteDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get noteDate;
+
+  /// Shown in the empty date field.
+  ///
+  /// In en, this message translates to:
+  /// **'{format, select, dmy{DD/MM/YYYY} mdy{MM/DD/YYYY} other{YYYY-MM-DD}}'**
+  String dateHint(String format);
+
+  /// No description provided for @invalidDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid date between 1900 and 2100'**
+  String get invalidDate;
+
   /// Both values are a formatted date and time.
   ///
   /// In en, this message translates to:

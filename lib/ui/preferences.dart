@@ -25,6 +25,9 @@ enum DateFormatChoice {
   const DateFormatChoice(this.pattern);
 
   final String pattern;
+
+  /// What stands between day, month and year.
+  String get separator => this == ymd ? '-' : '/';
 }
 
 enum HomeView { days, reading }

@@ -1,5 +1,6 @@
 import 'dart:ui' show PlatformDispatcher;
 
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart'
     show BuildContext, Locale, Localizations;
@@ -48,4 +49,91 @@ String formatTime(DateTime instant, String? locale) =>
 String formatDateTime(DateTime instant, DateFormatChoice f, String? locale) {
   final local = instant.toLocal();
   return '${formatDate(local, f)}, ${DateFormat.Hm(locale).format(local)}';
+}
+
+/// The days a note can have, both included.
+final firstEntryDay = DateTime(1900);
+final lastEntryDay = DateTime(2100, 12, 31);
+
+/// The local day typed as [text] in the format [f]; days and months may have
+/// one digit. Null if it is unfinished, does not exist or is not between
+/// [firstEntryDay] and [lastEntryDay].
+DateTime? parseDate(String text, DateFormatChoice f) {
+  final parts = text.split(f.separator);
+  final units = f.pattern.split(f.separator);
+  if (parts.length != units.length) return null;
+  final values = <String, int>{};
+  for (final (i, unit) in units.indexed) {
+    final part = parts[i];
+    final shortest = unit.length == 4 ? 4 : 1;
+    if (part.length < shortest || part.length > unit.length) return null;
+    final value = int.tryParse(part);
+    if (value == null) return null;
+    values[unit] = value;
+  }
+  final (y, m, d) = (values['yyyy']!, values['MM']!, values['dd']!);
+  final day = DateTime(y, m, d);
+  // DateTime rolls 31 February over to March.
+  if (day.year != y || day.month != m || day.day != d) return null;
+  return day.isBefore(firstEntryDay) || day.isAfter(lastEntryDay) ? null : day;
+}
+
+/// Lets a date be typed as digits only: adds the separators of [format]
+/// while text is added at the end. Edits elsewhere, and deletions, are left
+/// as they are.
+class DateInputFormatter extends TextInputFormatter {
+  DateInputFormatter(this.format);
+
+  final DateFormatChoice format;
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final text = newValue.text;
+    final atEnd = newValue.selection.extentOffset >= text.length;
+    if (atEnd && !oldValue.text.startsWith(text)) {
+      final formatted = _format(text);
+      return TextEditingValue(
+        text: formatted,
+        selection: TextSelection.collapsed(offset: formatted.length),
+      );
+    }
+    final allowed = RegExp('^[0-9${RegExp.escape(format.separator)}]*\$');
+    return text.length <= format.pattern.length && allowed.hasMatch(text)
+        ? newValue
+        : oldValue;
+  }
+
+  /// Any character that is not a digit or a letter counts as a separator.
+  String _format(String text) {
+    final sizes = [
+      for (final unit in format.pattern.split(format.separator)) unit.length,
+    ];
+    final out = StringBuffer();
+    var group = 0;
+    var digits = '';
+    void next(String value) {
+      out
+        ..write(value)
+        ..write(format.separator);
+      group++;
+      digits = '';
+    }
+
+    for (final c in text.split('')) {
+      final last = group == sizes.length - 1;
+      if (RegExp('[0-9]').hasMatch(c)) {
+        if (digits.length < sizes[group]) digits += c;
+        if (!last && digits.length == sizes[group]) next(digits);
+      } else if (!last &&
+          digits.isNotEmpty &&
+          sizes[group] == 2 &&
+          !RegExp('[A-Za-z]').hasMatch(c)) {
+        next(digits.padLeft(2, '0'));
+      }
+    }
+    return '$out$digits';
+  }
 }
