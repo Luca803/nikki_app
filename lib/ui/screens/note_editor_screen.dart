@@ -12,6 +12,7 @@ import '../editor/editing_ops.dart';
 import '../editor/format_toolbar.dart';
 import '../editor/markdown_controller.dart';
 import '../editor/markdown_styler.dart';
+import '../export_flow.dart';
 import '../organizer_update.dart';
 import '../preferences.dart';
 import '../services.dart';
@@ -247,6 +248,19 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
     _scheduleSave();
   }
 
+  Future<void> _export() async {
+    await _save();
+    // Not an older text than the one on screen: the failed save said so.
+    final saved = _saved!;
+    if (!mounted ||
+        saved.title != _title.text ||
+        saved.body != _body.text ||
+        saved.entryDate != _entryDate) {
+      return;
+    }
+    await exportNotes(context, ids: {saved.id});
+  }
+
   Future<void> _confirmDelete() async {
     final ok = await showDialog<bool>(
       context: context,
@@ -338,6 +352,11 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
                   enabled: _persisted,
                   onTap: () => showAlbumPickerSheet(context, ref, {note.id}),
                   child: Text(l.addToAlbum),
+                ),
+                PopupMenuItem<void>(
+                  enabled: _persisted,
+                  onTap: _export,
+                  child: Text(l.exportNote),
                 ),
                 PopupMenuItem<void>(
                   onTap: _confirmDelete,

@@ -293,6 +293,23 @@
   "sectionData": "Data",
   "exportNotes": "Export notes",
   "exportNotesSubtitle": "Save all notes as a JSON file",
+  "exportNote": "Export note",
+  "exportCountTitle": "{count, plural, =1{Export 1 note?} other{Export {count} notes?}}",
+  "@exportCountTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "countExported": "{count, plural, =1{1 note exported} other{{count} notes exported}}",
+  "@countExported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "exportWarningTitle": "Export notes?",
   "exportWarningBody": "The exported file is not encrypted: anyone who opens it can read your notes.",
   "exportPinSubtitle": "Needed to export your notes.",

@@ -586,6 +586,31 @@ class AppLocalizationsIt extends AppLocalizations {
   String get exportNotesSubtitle => 'Salva tutte le note in un file JSON';
 
   @override
+  String get exportNote => 'Esporta nota';
+
+  @override
+  String exportCountTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Esportare $count note?',
+      one: 'Esportare 1 nota?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String countExported(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count note esportate',
+      one: '1 nota esportata',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get exportWarningTitle => 'Esportare le note?';
 
   @override

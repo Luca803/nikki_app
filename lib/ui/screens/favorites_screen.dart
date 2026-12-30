@@ -57,6 +57,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen>
                     onPressed: () => _remove(selected),
                   ),
                   tagsAction(selected),
+                  exportAction(selected),
                 ],
               )
             : AppBar(title: Text(l.favorites)),

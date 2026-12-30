@@ -690,6 +690,7 @@ void main() {
       await tester.tap(find.text('Continue'));
       await pumpUntilFound(tester, find.text('Enter your PIN'));
       expect(find.text('Needed to export your notes.'), findsOneWidget);
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
       expect(find.text('Back up now'), findsOneWidget);

@@ -26,7 +26,11 @@ class SelectionAppBar extends StatelessWidget implements PreferredSizeWidget {
       icon: const Icon(Icons.close),
       onPressed: onClose,
     ),
-    title: Text(AppLocalizations.of(context).selectedCount(count)),
+    // Shrinks rather than being cut off next to the actions.
+    title: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(AppLocalizations.of(context).selectedCount(count)),
+    ),
     actions: actions,
   );
 }

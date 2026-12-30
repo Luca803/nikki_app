@@ -1101,6 +1101,24 @@ abstract class AppLocalizations {
   /// **'Save all notes as a JSON file'**
   String get exportNotesSubtitle;
 
+  /// No description provided for @exportNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Export note'**
+  String get exportNote;
+
+  /// No description provided for @exportCountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Export 1 note?} other{Export {count} notes?}}'**
+  String exportCountTitle(int count);
+
+  /// No description provided for @countExported.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 note exported} other{{count} notes exported}}'**
+  String countExported(int count);
+
   /// No description provided for @exportWarningTitle.
   ///
   /// In en, this message translates to:

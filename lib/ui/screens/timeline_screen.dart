@@ -347,6 +347,7 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
             },
           ),
           tagsAction(ids),
+          exportAction(ids),
         ],
       );
 

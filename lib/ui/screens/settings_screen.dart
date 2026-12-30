@@ -21,7 +21,7 @@ import '../widgets/flow_scaffold.dart';
 import '../widgets/phrase_grid.dart';
 import '../widgets/sftp_form.dart';
 
-enum _Mode { main, changePin, phrase, export }
+enum _Mode { main, changePin, phrase }
 
 enum _PinStep { current, choose, confirm, working }
 
@@ -65,10 +65,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   List<String>? _words;
   bool _revealing = false;
   String? _phraseError;
-
-  // Export.
-  bool _exporting = false;
-  String? _exportError;
 
   AppServices get _services => ref.read(appServicesProvider);
 
@@ -448,64 +444,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     });
   }
 
-  // --- Export -------------------------------------------------------------
-
-  /// Warns that the file is not encrypted, then asks for the PIN.
-  Future<void> _openExport() async {
-    if (!await confirmExport(context) || !mounted) return;
-    setState(() {
-      _mode = _Mode.export;
-      _exporting = false;
-      _exportError = null;
-    });
-  }
-
-  Future<void> _export(String pin) async {
-    final l = AppLocalizations.of(context);
-    setState(() {
-      _exporting = true;
-      _exportError = null;
-    });
-    String? error;
-    try {
-      await _services.vault.verifyPin(pin);
-    } on IncorrectPin {
-      error = l.wrongPin;
-    } on DeviceSecretMissingError {
-      error = l.errorDeviceSecretMissing;
-    } catch (_) {
-      error = l.errorGeneric;
-    }
-    if (!mounted) return;
-    setState(() {
-      _exporting = false;
-      _exportError = error;
-      if (error == null) _mode = _Mode.main;
-    });
-    if (error != null) return;
-    // The app may lock while the system dialog is open; the result is still
-    // reported on whatever screen is showing then.
-    final messenger = ScaffoldMessenger.of(context);
-    String? message;
-    try {
-      if (ref.read(lockProvider) != LockState.unlocked) {
-        throw StateError('locked');
-      }
-      final saved = await saveExport(
-        notes: _services.notes.notes,
-        save: ref.read(saveFileProvider),
-      );
-      if (saved) message = l.notesExported;
-    } catch (_) {
-      message = l.exportFailed;
-    }
-    if (message != null) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(message)));
-    }
-  }
-
   void _backToMain() => setState(() {
     _mode = _Mode.main;
     _words = null;
@@ -567,17 +505,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   onSubmit: _reveal,
                 )
               : _buildPhrase(context, _words!),
-        ),
-        _Mode.export => FlowScaffold(
-          title: l.exportNotes,
-          onBack: _exporting ? null : _backToMain,
-          child: PinPrompt(
-            title: l.enterYourPin,
-            subtitle: l.exportPinSubtitle,
-            error: _exportError,
-            enabled: !_exporting,
-            onSubmit: _export,
-          ),
         ),
       },
     );
@@ -845,7 +772,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       leading: const Icon(Icons.file_download_outlined),
                       title: Text(l.exportNotes),
                       subtitle: Text(l.exportNotesSubtitle),
-                      onTap: _openExport,
+                      onTap: () => exportNotes(context),
                     ),
                     heading(l.sectionAbout),
                     Text(l.aboutText, style: dim),

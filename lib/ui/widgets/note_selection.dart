@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../../notes/note.dart';
 import '../../organizer/organizer.dart';
+import '../export_flow.dart';
 import '../organizer_update.dart';
 import '../services.dart';
 import '../screens/timeline_screen.dart';
@@ -74,6 +75,16 @@ mixin NoteSelection<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     tooltip: AppLocalizations.of(context).tags,
     icon: const Icon(Icons.label_outline),
     onPressed: () => showTagPickerSheet(context, ref, ids),
+  );
+
+  /// The action that exports [ids]; ends selection mode once they are saved.
+  Widget exportAction(Set<String> ids) => IconButton(
+    tooltip: AppLocalizations.of(context).exportNotes,
+    icon: const Icon(Icons.file_download_outlined),
+    onPressed: () async {
+      final saved = await exportNotes(context, ids: ids);
+      if (saved && mounted) clearSelection();
+    },
   );
 
   /// The heart action: adds the heart to [ids], or removes it when they all

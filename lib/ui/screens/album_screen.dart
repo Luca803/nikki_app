@@ -7,6 +7,7 @@ import '../../l10n/app_localizations.dart';
 import '../../notes/grouping.dart';
 import '../../notes/note.dart';
 import '../../organizer/organizer.dart';
+import '../export_flow.dart';
 import '../organizer_update.dart';
 import '../services.dart';
 import '../theme.dart';
@@ -123,6 +124,7 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen> with NoteSelection {
                     onPressed: () => _remove(selected),
                   ),
                   tagsAction(selected),
+                  exportAction(selected),
                 ],
               )
             : AppBar(
@@ -134,6 +136,14 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen> with NoteSelection {
                       PopupMenuItem<void>(
                         onTap: () => showAddNotesSheet(context, album.id),
                         child: Text(l.addNotes),
+                      ),
+                      PopupMenuItem<void>(
+                        enabled: notes.isNotEmpty,
+                        onTap: () => exportNotes(
+                          context,
+                          ids: {for (final n in notes) n.id},
+                        ),
+                        child: Text(l.exportNotes),
                       ),
                       PopupMenuItem<void>(
                         onTap: () => _edit(album),
