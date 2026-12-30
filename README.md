@@ -126,9 +126,10 @@ this phone) or your recovery phrase can unlock. Details are under
   for any other language) or the one chosen in Settings → Appearance; the
   change applies at once. Dates are written in the app's language.
 - **Date format.** `dd/MM/yyyy` by default, selectable in Settings; the
-  editor picks the day from a calendar sheet.
+  day of a note can be typed that way or picked on a calendar.
 - **JSON export.** Settings > Export notes saves every note as a plaintext
-  JSON file after a warning and your PIN (see Limitations).
+  JSON file after a warning and your PIN (see Limitations). The note menu,
+  the album menu and the selection bar export just those notes.
 - Dark theme only.
 
 ## Smart search and privacy

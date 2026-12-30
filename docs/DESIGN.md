@@ -349,8 +349,9 @@ stay visible but dimmed. Checkboxes render as tappable boxes that toggle
 italic, bullet list, numbered list and checkbox; it wraps the selection or
 toggles the line prefix. Pressing Enter in a list continues the list.
 The note header shows the title field, the `entryDate` (tap to change), and
-small "created / edited" timestamps. Tapping the date opens a calendar
-sheet. The note text is stored exactly as typed (lossless Markdown).
+small "created / edited" timestamps. Tapping the date opens a sheet to
+type it (separators are added while typing) or pick it on a calendar.
+The note text is stored exactly as typed (lossless Markdown).
 
 ### Language and date format (1.1)
 
@@ -369,8 +370,9 @@ order. It reads from the in-memory index, like search.
 
 ### JSON export (1.1)
 
-Settings > Export notes: a warning that the file is not encrypted, then the
-PIN, then the system Save-as dialog. The file is a JSON list with one entry
+Settings > Export notes for the whole diary; the editor menu for one note,
+the selection bar for the selected notes and the album menu for an album.
+All go the same way: a warning that the file is not encrypted, then the PIN, then the system Save-as dialog. The file is a JSON list with one entry
 per note (id, entry date, created and updated times, title, Markdown text);
 deleted notes are left out. It is plaintext by design. The temporary file
 used to hand the data to the system dialog is deleted afterwards, and any

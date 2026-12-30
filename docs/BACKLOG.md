@@ -4,6 +4,11 @@ Known issues and improvements that were reviewed and deliberately left for
 later. None of them puts written notes at risk. Items are grouped by area,
 most useful first.
 
+## Usability
+
+- The tag sheet still saves each tick at once and leaves the selection on,
+  as the album sheet did before it got a "Done" button.
+
 ## Performance and battery
 
 - Every non-forced backup run (after each change and at app start) reads
@@ -105,6 +110,9 @@ most useful first.
 
 - Add known-answer vectors for Argon2id and XChaCha20-Poly1305 (HKDF has
   one), so a library upgrade cannot silently change the vault format.
+- "a note deleted during its on-save embedding is not resurrected"
+  (`ai_service_test.dart`) can fail on a busy machine: `AiService.idle()`
+  does not wait for the index removal that `onNoteDeleted` starts.
 - Missing tests: grace-0 quick return in auto-lock, failure paths of
   `markUnlocked` on the recover and setup screens, the calendar test skips
   the 1st of the month, editor lifecycle save.
