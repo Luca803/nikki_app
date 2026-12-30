@@ -341,7 +341,10 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen>
           IconButton(
             tooltip: AppLocalizations.of(context).addToAlbum,
             icon: const Icon(Icons.photo_album_outlined),
-            onPressed: () => showAlbumPickerSheet(context, ref, ids),
+            onPressed: () async {
+              final saved = await showAlbumPickerSheet(context, ref, ids);
+              if (saved && mounted) clearSelection();
+            },
           ),
           tagsAction(ids),
         ],

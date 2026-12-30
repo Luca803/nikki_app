@@ -622,6 +622,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addToAlbum => 'Add to album';
 
   @override
+  String addCountTo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Add $count notes to',
+      one: 'Add 1 note to',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String addedToAlbum(int count, String album) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes added to $album',
+      one: '1 note added to $album',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String removedFromAlbum(int count, String album) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes removed from $album',
+      one: '1 note removed from $album',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get albumsUpdated => 'Albums updated';
+
+  @override
   String get removeFromAlbum => 'Remove from album';
 
   @override

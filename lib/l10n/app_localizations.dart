@@ -1197,6 +1197,30 @@ abstract class AppLocalizations {
   /// **'Add to album'**
   String get addToAlbum;
 
+  /// Heading above the list of albums.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Add 1 note to} other{Add {count} notes to}}'**
+  String addCountTo(int count);
+
+  /// No description provided for @addedToAlbum.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 note added to {album}} other{{count} notes added to {album}}}'**
+  String addedToAlbum(int count, String album);
+
+  /// No description provided for @removedFromAlbum.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 note removed from {album}} other{{count} notes removed from {album}}}'**
+  String removedFromAlbum(int count, String album);
+
+  /// No description provided for @albumsUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Albums updated'**
+  String get albumsUpdated;
+
   /// No description provided for @removeFromAlbum.
   ///
   /// In en, this message translates to:

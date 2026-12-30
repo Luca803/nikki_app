@@ -31,6 +31,22 @@ final nameField = find.byKey(const ValueKey('album-name'));
 
 Finder saveButton() => find.widgetWithText(TextButton, 'Save');
 
+Finder doneButton() => find.widgetWithText(FilledButton, 'Done');
+
+Finder pickerRow(String album) => find.widgetWithText(CheckboxListTile, album);
+
+/// Selects [notes] on the timeline and opens the album picker.
+Future<void> openPicker(WidgetTester tester, List<Note> notes) async {
+  await tester.longPress(card(notes.first));
+  await tester.pumpAndSettle();
+  for (final n in notes.skip(1)) {
+    await tester.tap(card(n));
+    await tester.pumpAndSettle();
+  }
+  await tester.tap(find.byTooltip('Add to album'));
+  await tester.pumpAndSettle();
+}
+
 Future<void> openTab(WidgetTester tester, String name) async {
   await tester.tap(find.byKey(ValueKey('nav-$name')));
   await tester.pumpAndSettle();
@@ -181,10 +197,12 @@ void main() {
     await tester.tap(card(march10));
     await tester.pumpAndSettle();
     await openMenuItem(tester, 'Add to album');
-    await tapAndSave(tester, find.widgetWithText(CheckboxListTile, 'Travels'));
-    expect(album(app, 'Travels').noteIds, {march10.id});
-    await tester.tapAt(const Offset(20, 20));
+    await tester.tap(pickerRow('Travels'));
     await tester.pumpAndSettle();
+    await tapAndSave(tester, doneButton());
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.text('1 note added to Travels'), findsOneWidget);
+    expect(album(app, 'Travels').noteIds, {march10.id});
     await tester.pageBack();
     await tester.pumpAndSettle();
 
@@ -222,14 +240,12 @@ void main() {
       notes: [march10, march11],
       albums: ['Travels', 'Family'],
     );
-    await tester.longPress(card(march10));
+    await openPicker(tester, [march10]);
+    await tester.tap(pickerRow('Travels'));
+    await tester.tap(pickerRow('Family'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Add to album'));
-    await tester.pumpAndSettle();
-    await tapAndSave(tester, find.widgetWithText(CheckboxListTile, 'Travels'));
-    await tapAndSave(tester, find.widgetWithText(CheckboxListTile, 'Family'));
-    await tester.tapAt(const Offset(20, 20));
-    await tester.pumpAndSettle();
+    await tapAndSave(tester, doneButton());
+    expect(find.text('Albums updated'), findsOneWidget);
 
     for (final name in ['Travels', 'Family']) {
       expect(album(app, name).noteIds, {march10.id});
@@ -241,7 +257,51 @@ void main() {
     }
   });
 
-  testWidgets('the picker is tristate and toggles the whole selection', (
+  testWidgets('Done adds the selection, says so and ends selection mode', (
+    tester,
+  ) async {
+    final app = await startWithAlbums(
+      tester,
+      notes: [march10, march11],
+      albums: ['Travels'],
+    );
+    await openPicker(tester, [march10, march11]);
+    expect(find.text('Add 2 notes to'), findsOneWidget);
+    expect(tester.widget<FilledButton>(doneButton()).onPressed, isNull);
+
+    await tester.tap(pickerRow('Travels'));
+    await tester.pumpAndSettle();
+    // Only a draft so far.
+    expect(album(app, 'Travels').noteIds, isEmpty);
+    await tapAndSave(tester, doneButton());
+
+    expect(album(app, 'Travels').noteIds, {march10.id, march11.id});
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.text('2 selected'), findsNothing);
+    expect(find.text('2 notes added to Travels'), findsOneWidget);
+  });
+
+  testWidgets('leaving the picker without Done changes nothing', (
+    tester,
+  ) async {
+    final app = await startWithAlbums(
+      tester,
+      notes: [march10],
+      albums: ['Travels'],
+    );
+    await openPicker(tester, [march10]);
+    await tester.tap(pickerRow('Travels'));
+    await tester.pumpAndSettle();
+    await back(tester);
+    await settleIo(tester);
+
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(album(app, 'Travels').noteIds, isEmpty);
+    expect(find.text('1 selected'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets('a mixed box fills, empties, then returns to mixed', (
     tester,
   ) async {
     final app = await startWithAlbums(
@@ -252,34 +312,59 @@ void main() {
         'Travels': [march10],
       },
     );
-    await tester.longPress(card(march10));
+    await openPicker(tester, [march10, march11]);
+    final box = pickerRow('Travels');
+    bool? value() => tester.widget<CheckboxListTile>(box).value;
+    bool canSave() =>
+        tester.widget<FilledButton>(doneButton()).onPressed != null;
+    expect((value(), canSave()), (null, false));
+    await tester.tap(box);
     await tester.pumpAndSettle();
-    await tester.tap(card(march11));
+    expect((value(), canSave()), (true, true));
+    await tester.tap(box);
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Add to album'));
+    expect((value(), canSave()), (false, true));
+    await tester.tap(box);
     await tester.pumpAndSettle();
-    final box = find.widgetWithText(CheckboxListTile, 'Travels');
-    expect(tester.widget<CheckboxListTile>(box).value, isNull);
+    expect((value(), canSave()), (null, false));
 
-    await tapAndSave(tester, box);
+    await tester.tap(box);
+    await tester.pumpAndSettle();
+    await tapAndSave(tester, doneButton());
     expect(album(app, 'Travels').noteIds, {march10.id, march11.id});
-    expect(tester.widget<CheckboxListTile>(box).value, isTrue);
-    await tapAndSave(tester, box);
-    expect(album(app, 'Travels').noteIds, isEmpty);
-    expect(tester.widget<CheckboxListTile>(box).value, isFalse);
+    // The other one was already there.
+    expect(find.text('1 note added to Travels'), findsOneWidget);
   });
 
-  testWidgets('"+ New album" in the picker creates it with the notes', (
+  testWidgets('unticking an album removes the selection from it', (
     tester,
   ) async {
     final app = await startWithAlbums(
       tester,
       notes: [march10, march11],
       albums: ['Travels'],
+      contents: {
+        'Travels': [march10, march11],
+      },
     );
-    await tester.longPress(card(march10));
+    await openPicker(tester, [march10]);
+    await tester.tap(pickerRow('Travels'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Add to album'));
+    await tapAndSave(tester, doneButton());
+    expect(album(app, 'Travels').noteIds, {march11.id});
+    expect(find.text('1 note removed from Travels'), findsOneWidget);
+  });
+
+  testWidgets('"New album" in the picker saves it with the other ticks', (
+    tester,
+  ) async {
+    final app = await startWithAlbums(
+      tester,
+      notes: [march10, march11],
+      albums: ['Travels', 'Work'],
+    );
+    await openPicker(tester, [march10]);
+    await tester.tap(pickerRow('Travels'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('New album'));
     await tester.pumpAndSettle();
@@ -288,14 +373,26 @@ void main() {
     await tapAndSave(tester, saveButton());
 
     expect(album(app, 'Family').noteIds, {march10.id});
-    expect(album(app, 'Travels').noteIds, isEmpty);
+    expect(album(app, 'Travels').noteIds, {march10.id});
+    expect(album(app, 'Work').noteIds, isEmpty);
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.text('1 selected'), findsNothing);
+    expect(find.text('Albums updated'), findsOneWidget);
+  });
+
+  testWidgets('picker rows show how many notes each album has', (tester) async {
+    await startWithAlbums(
+      tester,
+      notes: [march10, march11],
+      albums: ['Travels'],
+      contents: {
+        'Travels': [march10],
+      },
+    );
+    await openPicker(tester, [march11]);
     expect(
-      tester
-          .widget<CheckboxListTile>(
-            find.widgetWithText(CheckboxListTile, 'Family'),
-          )
-          .value,
-      isTrue,
+      find.descendant(of: pickerRow('Travels'), matching: find.text('1 note')),
+      findsOneWidget,
     );
   });
 

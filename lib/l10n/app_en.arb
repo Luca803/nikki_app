@@ -308,6 +308,38 @@
   "deleteAlbumBody": "The notes will not be deleted.",
   "albumName": "Album name",
   "addToAlbum": "Add to album",
+  "addCountTo": "{count, plural, =1{Add 1 note to} other{Add {count} notes to}}",
+  "@addCountTo": {
+    "description": "Heading above the list of albums.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addedToAlbum": "{count, plural, =1{1 note added to {album}} other{{count} notes added to {album}}}",
+  "@addedToAlbum": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "album": {
+        "type": "String"
+      }
+    }
+  },
+  "removedFromAlbum": "{count, plural, =1{1 note removed from {album}} other{{count} notes removed from {album}}}",
+  "@removedFromAlbum": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "album": {
+        "type": "String"
+      }
+    }
+  },
+  "albumsUpdated": "Albums updated",
   "removeFromAlbum": "Remove from album",
   "addNotes": "Add notes",
   "allNotes": "All notes",
