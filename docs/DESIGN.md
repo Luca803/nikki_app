@@ -370,13 +370,15 @@ order. It reads from the in-memory index, like search.
 
 ### JSON export (1.1)
 
-Settings > Export notes for the whole diary; the editor menu for one note,
-the selection bar for the selected notes and the album menu for an album.
-All go the same way: a warning that the file is not encrypted, then the PIN, then the system Save-as dialog. The file is a JSON list with one entry
-per note (id, entry date, created and updated times, title, Markdown text);
-deleted notes are left out. It is plaintext by design. The temporary file
-used to hand the data to the system dialog is deleted afterwards, and any
-left over by a crash is deleted at the next app start.
+Settings > Export notes for the whole diary; from 1.5 also the editor
+menu for one note, the selection bar for the selected notes and the
+album menu for an album. All go the same way: a warning that the file is
+not encrypted, then the PIN, then the system Save-as dialog. The file is
+a JSON list with one entry per note (id, entry date, created and updated
+times, title, Markdown text); deleted notes are left out. It is
+plaintext by design. The temporary file used to hand the data to the
+system dialog is deleted afterwards, and any left over by a crash is
+deleted at the next app start.
 
 ### About (1.1)
 
